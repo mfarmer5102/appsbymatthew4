@@ -9,10 +9,8 @@ on:
     paths:
       - 'frontend/**'
       - '.github/**'
-  # Pages are saved with the projects and skills in them, so a nightly run picks up admin edits.
-  # To publish an edit sooner, use "Run workflow" on the Actions tab.
-  schedule:
-    - cron: '0 8 * * *'
+  # Pages are saved with the projects and skills in them. After an admin edit, use
+  # "Run workflow" on the Actions tab to refresh the saved copies.
   workflow_dispatch:
 
 concurrency:

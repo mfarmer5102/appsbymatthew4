@@ -292,8 +292,8 @@ coverage), run `npm run check-db`.
 ## Deployment Notes
 
 - **Frontend**: Deployed to AWS S3 via GitHub Actions; served at `https://www.appsbymatthew.com`.
-  Also redeploys nightly so the saved pages pick up admin edits. Pages other than home are
-  uploaded with no extension (`applications/40`), because CloudFront serves an exact key before
+  After an admin edit, run the workflow by hand to refresh the saved pages (visitors see the
+  edit right away either way). Pages other than home are uploaded with no extension (`applications/40`), because CloudFront serves an exact key before
   falling back to `index.html`. Unknown addresses still answer 200 with `index.html`.
 - **Backend**: Deployed to AWS App Runner at `https://r2ccrdqgnu.us-east-1.awsapprunner.com/api`; also packaged as an AWS Lambda function
 - SAM build artifacts are in `backend/.aws-sam/build/`
