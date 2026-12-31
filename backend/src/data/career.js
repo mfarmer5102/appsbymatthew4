@@ -15,7 +15,7 @@ export async function list_career() {
             SELECT CASE entry_type WHEN 'education' THEN 'YYYY' ELSE 'FMMonth YYYY' END AS format
         ) AS period
         WHERE deleted_at IS NULL
-        ORDER BY end_date DESC NULLS FIRST, start_date DESC, career_entry_key
+        ORDER BY end_date DESC NULLS FIRST, start_date DESC NULLS FIRST, career_entry_key
         `,
     );
     return rows;

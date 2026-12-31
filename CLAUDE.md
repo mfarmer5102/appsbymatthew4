@@ -92,7 +92,8 @@ Bridges (these replace what were array fields on the Mongo documents):
   repository order is not preserved; queries sort by URL for stable output.
 
 Work history:
-- **dim_career_entry**: jobs and education, one row each, `end_date` NULL while current. Only the
+- **dim_career_entry**: jobs and education, one row each, `end_date` NULL while current,
+  other gaps NULL when undisclosed. Only the
   chat reads it. Public content, soft-deleted.
 
 Search index:
