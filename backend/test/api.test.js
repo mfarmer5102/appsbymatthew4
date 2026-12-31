@@ -93,6 +93,26 @@ describe('admin writes', () => {
     });
 });
 
+describe('admin code check', () => {
+    test('rejected without a code, or with a wrong one', async () => {
+        for (const headers of [{}, {Authorization: 'wrong'}]) {
+            const {status, body} = await write('POST', '/admin/verify', {}, headers);
+            assert.equal(status, 401);
+            assert.equal(body, 'Invalid token.');
+        }
+    });
+
+    test('accepted with the admin code', {
+        skip: !process.env.APPSBYMATTHEW_ADMIN_CODE && 'APPSBYMATTHEW_ADMIN_CODE not set',
+    }, async () => {
+        const {status, body} = await write('POST', '/admin/verify', {}, {
+            Authorization: process.env.APPSBYMATTHEW_ADMIN_CODE,
+        });
+        assert.equal(status, 200);
+        assert.deepEqual(body, {is_admin: true});
+    });
+});
+
 describe('errors and CORS', () => {
     test('unknown route is a 404', async () => {
         const {status, body} = await get_json('/nope');

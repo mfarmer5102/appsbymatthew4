@@ -28,6 +28,11 @@ export const skillsAPI = resource('/skills');
 export const skillTypesAPI = resource('/skill-types');
 export const supportStatusAPI = resource('/support-status');
 
+export const adminAPI = {
+  /** Resolves true only when the server accepts the stored admin code. */
+  verify: () => api.post('/admin/verify').then((res) => res.data?.is_admin === true),
+};
+
 // Chat is stateless for the model: each question is answered on its own.
 export const chatAPI = {
   sendMessage: (data) => api.post('/chat', data).then((res) => res.data),

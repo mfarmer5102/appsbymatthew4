@@ -19,6 +19,12 @@ api_router.get('/support-status', support_statuses.get_many);
 // Chat (stateless for the model - turns are logged but never read back)
 api_router.post('/chat', chat_rate_limit, chat.send_message);
 
+// Lets the site check a stored admin code before showing any admin controls. A POST, so
+// no cache in front of the API can answer it for someone else.
+api_router.post('/admin/verify', require_admin_code, (req, res) => {
+    res.status(200).json({is_admin: true});
+});
+
 // Admin writes: every one requires the admin code in the Authorization header.
 api_router.post('/applications', require_admin_code, applications.create);
 api_router.post('/applications/vectorize', require_admin_code, applications.vectorize);

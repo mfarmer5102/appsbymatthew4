@@ -73,6 +73,7 @@ Each requires the `APPSBYMATTHEW_ADMIN_CODE` value in the `Authorization` header
 
 | Route | Body |
 | --- | --- |
+| `POST /api/admin/verify` | none — answers 200 if the code is right, which is how the site decides whether to show admin mode |
 | `POST /api/applications` | `title`, `publish_date`, `support_status_key` (required); `description`, `image_filename`, `deployed_url`, `is_featured`, `skill_keys`, `repository_urls` |
 | `PUT /api/applications` | the same, plus `application_key` |
 | `DELETE /api/applications` | `application_key` |
