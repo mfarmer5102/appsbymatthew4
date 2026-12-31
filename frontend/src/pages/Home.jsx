@@ -65,17 +65,18 @@ const Home = () => {
             </p>
           </li>
           <li>
-            <h3>Put AI to work</h3>
+            <h3>Build it end to end</h3>
             <p>
-              I build it into my products, like the assistant on this site that searches my projects
-              to answer you. I also code with it.
+              I’ve been building full apps since 2020, before AI could write them for me. I know how
+              the pipeline, database, API and interface work because I’ve built each of them myself.
             </p>
           </li>
           <li>
-            <h3>Finish the job</h3>
+            <h3>Put AI to work</h3>
             <p>
-              I’ve been building full apps since 2020, so I think about who uses the data after the
-              pipeline ends.
+              I build it into my products, like the assistant on this site that searches my projects
+              to answer you. When I code, it speeds up my workflow and makes me more efficient at work I
+              already know how to do.
             </p>
           </li>
         </ul>
