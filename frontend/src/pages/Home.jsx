@@ -5,7 +5,7 @@ import LoadState from '../components/Layout/LoadState';
 import { LiveLink, Status } from '../components/Projects/ProjectMeta';
 import { usePageMeta, usePortfolio, useSite } from '../context/contexts';
 import { homeMeta } from '../lib/seo';
-import { byDate, formatDate } from '../lib/projects';
+import { byDate, formatDate, openingIndex } from '../lib/projects';
 import { SUGGESTED_QUESTIONS } from '../lib/chat';
 import spriteImage from '../assets/sprite.png';
 import './Home.css';
@@ -18,8 +18,7 @@ const Home = () => {
 
   const timeline = useMemo(() => [...projects].sort(byDate), [projects]);
 
-  // Open on the newest project, at the right-hand end of the timeline.
-  const index = Math.min(chosen ?? timeline.length - 1, timeline.length - 1);
+  const index = Math.min(chosen ?? openingIndex(timeline), timeline.length - 1);
   const project = timeline[index];
 
   return (

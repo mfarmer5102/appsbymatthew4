@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  countProjectsBySkill, describeRepository, filterProjects, formatDate, groupSkills, liveUrl, otherVersions,
+  countProjectsBySkill, describeRepository, filterProjects, formatDate, groupSkills, liveUrl, openingIndex, otherVersions,
 } from './projects.js';
 import { parseInline, parseMarkdown } from './markdown.js';
 
@@ -71,4 +71,12 @@ test('only http links become links, without trailing punctuation', () => {
     { type: 'text', text: '.' },
   ]);
   assert.equal(parseInline('[x](javascript:alert(1))').some((token) => token.type === 'link'), false);
+});
+
+test('the home page opens on the newest project that is not this site', () => {
+  const site = [{ title: 'AppsByMatthew III (AWS Version)' }, { title: 'AppsByMatthew IV' }];
+  assert.equal(openingIndex([site[0], ...projects, site[1]]), 3);
+  assert.equal(openingIndex([...site, projects[0]]), 2);
+  assert.equal(openingIndex(site), 1);
+  assert.equal(openingIndex([]), -1);
 });
