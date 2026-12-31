@@ -1,11 +1,10 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useMemo } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import PageHead from '../components/Layout/PageHead';
 import LoadState from '../components/Layout/LoadState';
 import ProjectImage from '../components/Projects/ProjectImage';
 import Pipeline from '../components/Projects/Pipeline';
 import SkillLink from '../components/Skills/SkillLink';
-import ProjectForm from '../components/Admin/ProjectForm';
 import { LiveLink, RepositoryLinks, Status } from '../components/Projects/ProjectMeta';
 import NotFound from './NotFound';
 import { usePageMeta, usePortfolio, useSite } from '../context/contexts';
@@ -16,10 +15,8 @@ import '../components/Projects/Projects.css';
 
 const Project = () => {
   const { key } = useParams();
-  const navigate = useNavigate();
   const { projects, skills, status, loadStatus } = usePortfolio();
-  const { isAdminMode, openChat } = useSite();
-  const [isEditing, setIsEditing] = useState(false);
+  const { openChat } = useSite();
 
   const project = projects.find((item) => String(item.application_key) === key);
   usePageMeta(project ? projectMeta(project) : null);
@@ -55,12 +52,7 @@ const Project = () => {
 
   return (
     <>
-      <PageHead
-        title={project.title}
-        action={isAdminMode && (
-          <button type="button" className="btn btn-primary" onClick={() => setIsEditing(true)}>Edit project</button>
-        )}
-      >
+      <PageHead title={project.title}>
         <p className="meta">
           <span>{formatDate(project.publish_date)}</span>
           <Status name={project.support_status} />
@@ -131,15 +123,6 @@ const Project = () => {
           {later && <Link className="later" to={`/applications/${later.application_key}`}><span>After this</span>{later.title}</Link>}
         </nav>
       </article>
-
-      {isEditing && (
-        <ProjectForm
-          project={project}
-          onDone={() => setIsEditing(false)}
-          onDeleted={() => navigate('/applications', { replace: true })}
-          onClose={() => setIsEditing(false)}
-        />
-      )}
     </>
   );
 };

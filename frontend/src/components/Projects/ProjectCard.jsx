@@ -3,7 +3,7 @@ import ProjectImage from './ProjectImage';
 import { Status } from './ProjectMeta';
 import { yearOf } from '../../lib/projects';
 
-const ProjectCard = ({ project, onEdit }) => (
+const ProjectCard = ({ project }) => (
   <article className="project-card">
     <Link to={`/applications/${project.application_key}`} className="project-card-link">
       <ProjectImage project={project} />
@@ -14,11 +14,6 @@ const ProjectCard = ({ project, onEdit }) => (
       <Status name={project.support_status} />
     </p>
     {project.description && <p className="clamp">{project.description}</p>}
-    {onEdit && (
-      <button type="button" className="btn btn-small" onClick={() => onEdit(project)}>
-        Edit<span className="sr-only"> {project.title}</span>
-      </button>
-    )}
   </article>
 );
 
