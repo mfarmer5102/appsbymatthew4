@@ -1,8 +1,5 @@
-import {timingSafeEqual} from 'crypto';
 import {rateLimit, ipKeyGenerator} from 'express-rate-limit';
 
-import secret_config from './secrets.js';
-import {error_config} from './errors.js';
 import {extract_client_metadata} from '../_library/functions/client_metadata.js';
 
 /**
@@ -12,31 +9,6 @@ import {extract_client_metadata} from '../_library/functions/client_metadata.js'
  */
 export const attach_client = (req, res, next) => {
     res.locals.client = extract_client_metadata(req.headers, req.socket?.remoteAddress);
-    next();
-};
-
-// Constant-time, so response timing does not reveal how much of a guess was right.
-const codes_match = (provided, expected) => {
-    const a = Buffer.from(String(provided));
-    const b = Buffer.from(String(expected));
-    return a.length === b.length && timingSafeEqual(a, b);
-};
-
-/**
- * Guards every write route. req.get() matches the header case-insensitively; the old
- * lookup of headers['Authorization'] never matched on Express, which lowercases names.
- */
-export const require_admin_code = (req, res, next) => {
-    const expected = secret_config['APPSBYMATTHEW_ADMIN_CODE'];
-    if (!expected) {
-        throw new Error(error_config.select_error('admin_code_not_configured'));
-    }
-
-    const provided = req.get('authorization');
-    if (!provided || !codes_match(provided, expected)) {
-        throw new Error(error_config.select_error('invalid_token'));
-    }
-
     next();
 };
 

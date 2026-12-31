@@ -26,11 +26,6 @@ export class ErrorConfig {
                 "key": "not_found",
                 "message": "Not found.",
                 "status_code": 404
-            },
-            {
-                "key": "admin_code_not_configured",
-                "message": "Admin code not configured.",
-                "status_code": 500
             }
         ];
         this.custom_errors = custom_errors;

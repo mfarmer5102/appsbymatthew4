@@ -1,9 +1,8 @@
 // Integration tests: the real app against the real database (SUPABASE_DB_URL and
 // OPENAI_API_KEY from backend/.env), served on an ephemeral port. Run with `npm test`.
 //
-// They never write. Every write route is exercised only on paths that are rejected
-// before any SQL runs - a bad admin code, or a correct one with a missing field - and
-// chat only with an empty message, which returns before calling OpenAI or logging.
+// They never write. Chat is exercised only with an empty message, which returns before
+// calling OpenAI, refreshing the index or logging.
 import {after, before, describe, test} from 'node:test';
 import assert from 'node:assert/strict';
 import {config as load_dotenv} from 'dotenv';
@@ -69,48 +68,15 @@ describe('public reads', () => {
     });
 });
 
-describe('admin writes', () => {
-    test('rejected without the admin code', async () => {
-        const {status, body} = await write('POST', '/skill-types', {skill_type: 'never written'});
-        assert.equal(status, 401);
-        assert.equal(body, 'Invalid token.');
-    });
-
-    test('rejected with a wrong admin code', async () => {
-        const {status} = await write('DELETE', '/skills', {skill_key: 1}, {Authorization: 'wrong'});
-        assert.equal(status, 401);
-    });
-
-    // The correct code reaches validation, which fails on the empty body before any SQL.
-    test('accepted with the admin code, whatever its header casing', {
-        skip: !process.env.APPSBYMATTHEW_ADMIN_CODE && 'APPSBYMATTHEW_ADMIN_CODE not set',
-    }, async () => {
-        const {status, body} = await write('POST', '/skill-types', {}, {
-            authorization: process.env.APPSBYMATTHEW_ADMIN_CODE,
+describe('portfolio content is read-only', () => {
+    for (const path of ['/applications', '/skills', '/skill-types', '/support-status']) {
+        test(`${path} has no write routes`, async () => {
+            for (const method of ['POST', 'PUT', 'DELETE']) {
+                const {status} = await write(method, path, {});
+                assert.equal(status, 404);
+            }
         });
-        assert.equal(status, 400);
-        assert.equal(body, 'One or more required fields are missing or invalid.');
-    });
-});
-
-describe('admin code check', () => {
-    test('rejected without a code, or with a wrong one', async () => {
-        for (const headers of [{}, {Authorization: 'wrong'}]) {
-            const {status, body} = await write('POST', '/admin/verify', {}, headers);
-            assert.equal(status, 401);
-            assert.equal(body, 'Invalid token.');
-        }
-    });
-
-    test('accepted with the admin code', {
-        skip: !process.env.APPSBYMATTHEW_ADMIN_CODE && 'APPSBYMATTHEW_ADMIN_CODE not set',
-    }, async () => {
-        const {status, body} = await write('POST', '/admin/verify', {}, {
-            Authorization: process.env.APPSBYMATTHEW_ADMIN_CODE,
-        });
-        assert.equal(status, 200);
-        assert.deepEqual(body, {is_admin: true});
-    });
+    }
 });
 
 describe('errors and CORS', () => {
@@ -135,18 +101,18 @@ describe('errors and CORS', () => {
         assert.equal(body.session_id, null);
     });
 
-    test('the site origin may send the admin header', async () => {
+    test('the site origin may send chat messages', async () => {
         const response = await fetch(`${base}/applications`, {
             method: 'OPTIONS',
             headers: {
                 'Origin': 'https://www.appsbymatthew.com',
-                'Access-Control-Request-Method': 'PUT',
-                'Access-Control-Request-Headers': 'authorization,content-type',
+                'Access-Control-Request-Method': 'POST',
+                'Access-Control-Request-Headers': 'content-type',
             },
         });
         assert.equal(response.status, 204);
         assert.equal(response.headers.get('access-control-allow-origin'), 'https://www.appsbymatthew.com');
-        assert.match(response.headers.get('access-control-allow-headers'), /Authorization/);
+        assert.match(response.headers.get('access-control-allow-headers'), /Content-Type/);
     });
 
     test('other origins get no CORS grant', async () => {
@@ -193,14 +159,6 @@ describe('Lambda handler', () => {
         assert.equal(body.session_id, null);
     });
 
-    test('routes a write to the admin check', async () => {
-        const {statusCode, body} = await invoke({
-            httpMethod: 'DELETE', path: '/api/skills', body: '{"skill_key": 1}', ...json_headers,
-        });
-        assert.equal(statusCode, 401);
-        assert.equal(body, 'Invalid token.');
-    });
-
     for (const [label, overrides] of [
         ['a {proxy+} resource', {pathParameters: {proxy: 'chat'}}],
         ['a custom domain base path', {
@@ -219,9 +177,9 @@ describe('Lambda handler', () => {
         const origin = 'https://www.appsbymatthew.com';
         const {statusCode, multiValueHeaders} = await invoke({
             httpMethod: 'OPTIONS',
-            path: '/api/applications',
+            path: '/api/chat',
             headers: {Origin: origin},
-            multiValueHeaders: {Origin: [origin], 'Access-Control-Request-Method': ['PUT']},
+            multiValueHeaders: {Origin: [origin], 'Access-Control-Request-Method': ['POST']},
         });
         assert.equal(statusCode, 204);
         assert.deepEqual(multiValueHeaders['access-control-allow-origin'], [origin]);

@@ -8,7 +8,6 @@
     "start": "node _express.js",
     "dev": "node --watch _express.js",
     "test": "node --test",
-    "vectorize-existing-apps": "node scripts/vectorize_existing_applications.js",
     "check-db": "node scripts/check_database.js"
   },
   "keywords": [

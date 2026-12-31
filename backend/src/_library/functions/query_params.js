@@ -23,17 +23,6 @@ export const parse_optional_int = (value) => {
 };
 
 /**
- * A required integer key from a request body, e.g. the target of an update or delete.
- * @returns {number|null} null when absent or not an integer, so callers can 400 on it.
- */
-export const parse_required_int = (value) => parse_optional_int(value);
-
-export const parse_bool = (value, fallback = false) => {
-    const parsed = parse_optional_bool(value);
-    return parsed === null ? fallback : parsed;
-};
-
-/**
  * Clamp pagination so a caller cannot ask for an unbounded result set.
  */
 export const parse_pagination = (limit_raw, offset_raw) => {
