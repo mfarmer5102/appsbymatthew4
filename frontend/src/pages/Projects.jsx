@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import PageHead from '../components/Layout/PageHead';
 import LoadState from '../components/Layout/LoadState';
+import Toast from '../components/Layout/Toast';
 import ProjectCard from '../components/Projects/ProjectCard';
 import ProjectForm from '../components/Admin/ProjectForm';
 import { usePageMeta, usePortfolio, useSite } from '../context/contexts';
@@ -14,6 +15,9 @@ const Projects = () => {
   const { projects, status } = usePortfolio();
   const { isAdminMode } = useSite();
   const [params, setParams] = useSearchParams();
+  const { key, state } = useLocation();
+  // Set only by clicking a skill: Back and reload are POP, and changing a filter drops the state.
+  const pickedSkill = useNavigationType() === 'PUSH' ? state?.pickedSkill : null;
   const [editing, setEditing] = useState(null);
   // What is being typed. The address updates a beat later, which would drop fast
   // keystrokes if the box read from it, so it only does once focus has left.
@@ -108,6 +112,7 @@ const Projects = () => {
           </>
         )}
       </div>
+      {pickedSkill && status === 'ready' && <Toast key={key}>Showing projects that use <strong>{pickedSkill}</strong></Toast>}
       {editing && (
         <ProjectForm
           project={editing.application_key ? editing : null}

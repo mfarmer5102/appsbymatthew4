@@ -74,7 +74,32 @@ main:focus { outline: none; }
 .footer-soil nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .footer-soil a, .footer-soil button { padding-block: 8px; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
 
+.toast-region { position: fixed; z-index: 20; inset: auto 0 24px; display: flex; justify-content: center; pointer-events: none; }
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(480px, calc(100vw - 340px));
+  padding: 4px 6px 4px 18px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--pixel-border), 8px 10px 0 rgb(0 0 0 / .22);
+  pointer-events: auto;
+  animation: toast 6s both;
+}
+.toast p { padding-block: 8px; line-height: 1.35; overflow-wrap: anywhere; }
+.toast .icon-button { flex: none; }
+.toast:hover, .toast:focus-within { animation-play-state: paused; }
+@keyframes toast {
+  0% { opacity: 0; translate: 0 24px; }
+  4%, 96% { opacity: 1; translate: 0 0; }
+  100% { opacity: 0; translate: 0 0; }
+}
+
 @media (max-width: 760px) {
+  /* Beside the chat sprite, not over it. */
+  .toast-region { inset: auto 88px 16px 16px; justify-content: flex-start; }
+  .toast { max-width: 100%; }
   .site-header { gap: 4px; padding-inline: 14px; }
   .wordmark { margin-right: auto; }
   .wordmark img { width: 38px; height: 38px; }
@@ -88,4 +113,8 @@ main:focus { outline: none; }
 @media (max-width: 480px) {
   /* The admin switch needs the room, and the logo still says where Home is. */
   .site-header:has(.admin-switch) .wordmark span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation-name: toast-still; }
+  @keyframes toast-still { 0%, 100% { opacity: 1; } }
 }
