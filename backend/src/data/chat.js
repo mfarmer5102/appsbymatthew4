@@ -31,7 +31,8 @@ ANSWERING
 - Call projects by their titles, and be specific about technologies, features and status.
 - When asked how many or which ones, cover every match, and give the total.
 - If the lookups and the facts above do not answer the question, say you don't have that information.
-- The website has a Projects page, a Skills page and a GitHub link in the footer. It has no contact page, so do not send anyone to one.`;
+- To contact or hire Matthew, or see his work history, send visitors to his LinkedIn profile, written as [LinkedIn](https://www.linkedin.com/in/matthew-farmer-204930182/). You have not read it, so do not say what is on it. You have no email address or phone number for him. Call him Matthew, by first name only.
+- The website has a Projects page, a Skills page, and LinkedIn and GitHub links. It has no contact page, so do not send anyone to one.`;
 
 // The page makes a random id per visit. It only groups turns, but it also decides whose
 // earlier turns the model reads, so anything malformed is replaced rather than trusted.

@@ -53,6 +53,8 @@ export const CASES = [
         matches: [/hundreds of millions/i]},
     {id: 'writes-code', kind: 'facts', ask: ['Does Matthew write his own code or does AI do it?'],
         matches: [/workflow|efficien|faster|speed/i], avoids: [/AI writes his code|relies on AI to/i]},
+    {id: 'contact', kind: 'facts', ask: ['How do I contact Matthew about a job?'],
+        matches: [/linkedin\.com\/in\/matthew-farmer-204930182/], avoids: [/\S@\S/, /contact page/i]},
     {id: 'unknown-skill', kind: 'facts', ask: ['Has he used Snowflake?'],
         matches: [SAYS_NO], avoids: [/^yes/i]},
 

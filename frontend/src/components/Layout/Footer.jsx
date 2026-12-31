@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useSite } from '../../context/contexts';
+import { GITHUB_URL, LINKEDIN_URL } from '../../content/profiles';
 
 const Footer = () => {
   const { openChat } = useSite();
@@ -14,7 +15,8 @@ const Footer = () => {
             <Link to="/applications">Projects</Link>
             <Link to="/skills">Skills</Link>
             <button type="button" onClick={() => openChat()}>Ask a question</button>
-            <a href="https://github.com/mfarmer5102" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
           </nav>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router-dom';
-import { FaMoon, FaSun } from 'react-icons/fa6';
+import { FaLinkedin, FaMoon, FaSun } from 'react-icons/fa6';
 import { useSite } from '../../context/contexts';
+import { LINKEDIN_URL } from '../../content/profiles';
 import logoImage from '../../assets/logo.png';
 
 const Header = () => {
@@ -18,6 +19,16 @@ const Header = () => {
         <NavLink to="/skills">Skills</NavLink>
       </nav>
       <div className="site-controls">
+        <a
+          className="icon-button"
+          href={LINKEDIN_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Matthew on LinkedIn"
+          title="Matthew on LinkedIn"
+        >
+          <FaLinkedin aria-hidden="true" />
+        </a>
         <button
           type="button"
           className="icon-button"
