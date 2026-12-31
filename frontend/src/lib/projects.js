@@ -63,6 +63,15 @@ export const byDate = (a, b) =>
   String(a.publish_date).localeCompare(String(b.publish_date)) ||
   a.application_key - b.application_key;
 
+/**
+ * Where the home page's timeline opens: the newest project that is not a version of this site,
+ * which the visitor is already looking at. Expects oldest first; -1 when there are none.
+ */
+export const openingIndex = (timeline) => {
+  const index = timeline.findLastIndex((project) => familyOf(project.title) !== 'appsbymatthew');
+  return index === -1 ? timeline.length - 1 : index;
+};
+
 export const filterProjects = (projects, { q = '', skill = '', status = '', sort = 'newest' }) => {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = projects.filter((project) => {
