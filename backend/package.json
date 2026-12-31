@@ -1,14 +1,13 @@
 {
   "name": "portfolio-backend",
   "type": "module",
-  "version": "1.0.0",
-  "description": "Node.js API for portfolio data management",
+  "version": "2.0.0",
+  "description": "Portfolio API: Express on AWS Lambda, backed by Supabase",
   "main": "_express.js",
   "scripts": {
     "start": "node _express.js",
-    "dev": "nodemon _express.js",
-    "lambda_test": "node test_aws_lambda.js",
-    "test": "jest",
+    "dev": "node --watch _express.js",
+    "test": "node --test",
     "vectorize-existing-apps": "node scripts/vectorize_existing_applications.js",
     "check-db": "node scripts/check_database.js"
   },
@@ -22,22 +21,17 @@
   "author": "Matthew Farmer",
   "license": "MIT",
   "dependencies": {
-    "@aws-sdk/client-secrets-manager": "^3.721.0",
-    "cors": "^2.8.5",
-    "dotenv": "^16.3.1",
-    "express": "^4.18.2",
-    "express-rate-limit": "^7.1.5",
-    "express-validator": "^7.0.1",
-    "helmet": "^7.1.0",
-    "openai": "^6.18.0",
-    "pg": "^8.23.0"
-  },
-  "devDependencies": {
-    "jest": "^29.7.0",
-    "nodemon": "^3.0.2",
-    "supertest": "^6.3.3"
+    "@aws-sdk/client-secrets-manager": "^3.1152.0",
+    "@codegenie/serverless-express": "^5.2.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.8",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.1",
+    "helmet": "^8.3.0",
+    "openai": "^7.34.0",
+    "pg": "^8.23.1"
   },
   "engines": {
-    "node": ">=16.0.0"
+    "node": ">=24.0.0"
   }
 }

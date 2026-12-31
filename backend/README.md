@@ -1,169 +1,115 @@
-# Portfolio Backend API
+# Portfolio backend
 
-A Node.js REST API for managing portfolio data, backed by Supabase (PostgreSQL).
+One Express app over a Supabase (PostgreSQL) data layer: the site's REST API under `/api`,
+with public reads, admin writes, and the AI chat. It runs on AWS Lambda behind API Gateway,
+and as an ordinary server locally.
 
-## Features
+## Setup
 
-- **CRUD Operations** for all data models:
-  - Applications (portfolio projects)
-  - Skill Types (skill categories)
-  - Skills (individual skills with proficiency levels)
-  - Support Status (project status codes)
+Requires Node 24, the version Lambda runs it on.
 
-- **Advanced Features**:
-  - Pagination support
-  - Query filtering
-  - Input validation
-  - Error handling
-  - Rate limiting
-  - CORS support
-  - Security headers
-
-## Data Models
-
-### Applications
-- Portfolio projects with descriptions, links, and metadata
-- Support for soft deletion
-- Featured application flagging
-- Skill associations
-
-### Skill Types
-- Categories for organizing skills (e.g., "Back End Framework", "Cloud")
-
-### Skills
-- Individual skills with proficiency levels
-- Visibility controls for app details
-- Type associations
-
-### Support Status
-- Status codes for applications (e.g., "ACTIVE", "EXPERIMENTAL")
-
-## Installation
-
-1. Install dependencies:
 ```bash
+cd backend
 npm install
+cp .env.example .env   # then fill in the three secrets
+npm run dev            # http://localhost:2021/api, restarting on file changes
+npm test               # integration tests against the real database; writes nothing
 ```
 
-2. Set up environment variables:
-```bash
-cp env.example .env
+The frontend's dev server (`frontend/`, port 2020) already points at
+`http://localhost:2021/api`.
+
+## Layout
+
+```
+app.js                      the Express app: middleware, /api routes, errors
+_express.js                 serves the app on a port (local, npm start)
+_aws_lambda.mjs             serves the app from API Gateway events (the Lambda handler)
+src/configuration/          wiring - one instance of each thing, built at import
+  routing.js                every /api route, and which ones need the admin code
+  middleware.js             admin-code check, client metadata, rate limits
+  http.js                   CORS policy
+  secrets.js                Secrets Manager in AWS, .env locally
+  database.js               the Postgres pool, schema name, embedding model version
+  openai.js, vector_search.js, errors.js
+src/controllers/            Express handlers: read req, call src/data, send JSON
+src/data/                   all SQL; each function takes {query} or {body}, not a request
+src/_library/               reusable classes and helpers (Postgres, OpenAI, vector search)
+scripts/                    check-db and vectorize-existing-apps
+test/                       node:test integration tests
 ```
 
-3. Configure your Supabase connection in `.env`:
-```
-SUPABASE_DB_URL=postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
-OPENAI_API_KEY=sk-...
-APPSBYMATTHEW_ADMIN_CODE=...
-```
-Use the **transaction pooler** (port 6543) connection string — it suits both App Runner
-and Lambda, where connections are short-lived.
+`src/data` knows nothing about HTTP: a function takes `{query}` (read filters) or
+`{body}` (write payload) and returns plain data.
 
-4. Start the server:
-```bash
-# Development mode
-npm run dev
+## REST API
 
-# Production mode
-npm start
-```
+Responses are JSON. Errors are a JSON string with the message, e.g. `"Not found."`.
 
-## API Endpoints
+### Public reads
 
-### Applications
-- `GET /api/applications` - Get all applications (with filtering)
-- `GET /api/applications/:id` - Get application by ID
-- `POST /api/applications` - Create new application
-- `PUT /api/applications/:id` - Update application
-- `PATCH /api/applications/:id` - Partial update application
-- `DELETE /api/applications/:id` - Soft delete application
-- `DELETE /api/applications/:id/hard` - Hard delete application
+All return `{data: [...], pagination: {total, limit, offset, hasMore}}`, and accept
+`limit` (default 50, max 200) and `offset`.
 
-### Skill Types
-- `GET /api/skill-types` - Get all skill types
-- `GET /api/skill-types/:id` - Get skill type by ID
-- `GET /api/skill-types/code/:code` - Get skill type by code
-- `POST /api/skill-types` - Create new skill type
-- `PUT /api/skill-types/:id` - Update skill type
-- `PATCH /api/skill-types/:id` - Partial update skill type
-- `DELETE /api/skill-types/:id` - Delete skill type
+| Route | Filters |
+| --- | --- |
+| `GET /api/applications` | `title` (exact), `search` (substring of title or description), `featured`, `support_status_key` |
+| `GET /api/skills` | `skill`, `skill_type_key`, `skill_type` (name), `proficient`, `visible`, `include_hidden`, `sort` (`skill`, `skill_type`, `is_proficient`, `created_at`, `updated_at`), `order` (`asc`/`desc`) |
+| `GET /api/skill-types` | `skill_type` |
+| `GET /api/support-status` | `support_status` |
 
-### Skills
-- `GET /api/skills` - Get all skills (with filtering)
-- `GET /api/skills/:id` - Get skill by ID
-- `GET /api/skills/code/:code` - Get skill by code
-- `GET /api/skills/type/:skillTypeCode` - Get skills by type
-- `POST /api/skills` - Create new skill
-- `PUT /api/skills/:id` - Update skill
-- `PATCH /api/skills/:id` - Partial update skill
-- `DELETE /api/skills/:id` - Delete skill
+Hidden skills are left out unless `include_hidden=true`.
 
-### Support Status
-- `GET /api/support-status` - Get all support statuses
-- `GET /api/support-status/:id` - Get support status by ID
-- `GET /api/support-status/code/:code` - Get support status by code
-- `POST /api/support-status` - Create new support status
-- `PUT /api/support-status/:id` - Update support status
-- `PATCH /api/support-status/:id` - Partial update support status
-- `DELETE /api/support-status/:id` - Delete support status
+### Chat
 
-## Query Parameters
+`POST /api/chat` with `{message, session_id?}` embeds the message, finds related
+projects by vector search, and answers with a chat completion. It returns
+`{message, session_id, sources}`. Every turn is logged to `fact_chat_message`, but the
+model never sees earlier turns.
 
-### Pagination
-- `limit` - Number of items per page (default: 50)
-- `offset` - Number of items to skip (default: 0)
+### Admin writes
 
-### Applications Filtering
-- `featured` - Filter by featured status (true/false)
-- `support_status` - Filter by support status code
+Each requires the `APPSBYMATTHEW_ADMIN_CODE` value in the `Authorization` header.
 
-### Skills Filtering
-- `proficient` - Filter by proficiency (true/false)
-- `skill_type` - Filter by skill type code
-- `visible` - Filter by visibility in app details (true/false)
+| Route | Body |
+| --- | --- |
+| `POST /api/applications` | `title`, `publish_date`, `support_status_key` (required); `description`, `image_filename`, `deployed_url`, `is_featured`, `skill_keys`, `repository_urls` |
+| `PUT /api/applications` | the same, plus `application_key` |
+| `DELETE /api/applications` | `application_key` |
+| `POST /api/applications/vectorize` | none — re-embeds every application |
+| `POST` / `PUT` / `DELETE /api/skills` | `skill`, `skill_type_key` (required); `is_proficient`, `is_visible_in_app_details`, `is_hidden`, `provide_disclaimer`; `skill_key` to update or delete |
+| `POST` / `PUT` / `DELETE /api/skill-types` | `skill_type`; `skill_type_key` to update or delete |
+| `POST` / `PUT` / `DELETE /api/support-status` | `support_status`; `support_status_key` to update or delete |
 
-## Example Usage
+Deletes are soft. Writing an application embeds it for chat;
+if that OpenAI call fails, the application still saves and just won't appear in chat
+until `POST /api/applications/vectorize` (or `npm run vectorize-existing-apps`).
 
-### Get featured applications
-```
-GET /api/applications?featured=true&limit=10
-```
+## Security
 
-### Get proficient skills
-```
-GET /api/skills?proficient=true&skill_type=BACKENDFRAMEWORK
-```
+- **Admin code** — compared in constant time; the header name is case-insensitive.
+- **Rate limits** — per client IP, per minute: 300 across `/api`, 10 for chat. Counts are
+  kept in memory per Lambda environment, and the IP comes from `x-forwarded-for`, which a
+  client can spoof, so these slow a flood rather than stop a determined attacker.
+- **CORS** — the site's own origins (`appsbymatthew.com`, `www.`), plus any localhost
+  port locally and `FRONTEND_URL` if set.
+- **Errors** — unexpected failures return a generic `"Internal server error."`; the
+  details go to the log only.
+- **Headers** — `helmet` sets the standard security headers.
 
-### Create a new application
-```json
-POST /api/applications
-{
-  "title": "My New App",
-  "publish_date": "2024-01-01T00:00:00.000Z",
-  "is_featured": true,
-  "description": "A great application",
-  "support_status_key": 1,
-  "skill_keys": [4, 12],
-  "repository_urls": ["https://github.com/user/repo"]
-}
-```
+## Environment
 
-## Environment Variables
+See `.env.example`. Locally, `_express.js` loads `backend/.env` before anything reads it.
+In AWS there is no `.env`: `SUPABASE_DB_URL`, `OPENAI_API_KEY` and
+`APPSBYMATTHEW_ADMIN_CODE` come from Secrets Manager's `prd-secrets` secret.
 
-- `NODE_ENV` - Environment (development/production)
-- `PORT` - Server port (default: 5000)
-- `SUPABASE_DB_URL` - Supabase PostgreSQL connection string (transaction pooler)
-- `OPENAI_API_KEY` - OpenAI key for embeddings and chat completions
-- `PGSSL_ROOT_CERT` - Optional path to a CA file, overriding the CA bundled at
-  `certs/supabase-prod-ca-2021.crt` (Supabase's pooler uses a private CA, so that file is
-  trusted by default; without it Node reports `SELF_SIGNED_CERT_IN_CHAIN`)
-- `PGSSL_NO_VERIFY` - Set to `true` to skip certificate verification entirely
-- `FRONTEND_URL` - Frontend URL for CORS (default: http://localhost:3000)
+Supabase's pooler presents a chain rooted in its own CA, which is not in Node's trust
+store. That CA ships in `certs/` and is trusted by default; it must be in every deploy
+package.
 
-## Health Check
+## Deploying
 
-- `GET /health` - Server health status
-
-## API Documentation
-
-- `GET /api` - API documentation and endpoint overview
+`.github/workflows/backend-awsecr.yml` runs on every push to `main` that touches
+`backend/`: it builds `dockerfiles/DockerfileLambda`, pushes the image to ECR, and points
+the Lambda function `appsByMatthew4_allRoutes` at it. The function's handler is
+`_aws_lambda.handle_lambda_request`; that file and export must keep their names.

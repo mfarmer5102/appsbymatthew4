@@ -4,23 +4,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a portfolio management application with a Node.js backend and React frontend. The backend is designed to run both as an Express server and as an AWS Lambda function, using a custom routing abstraction layer. It includes an AI-powered chat feature backed by OpenAI and pgvector similarity search over Supabase (PostgreSQL).
+This is a portfolio management application with a Node.js backend and React frontend. The backend is one Express app that runs both as an ordinary server and as an AWS Lambda function. It includes an AI-powered chat feature backed by OpenAI and pgvector similarity search over Supabase (PostgreSQL).
 
 ## Architecture
 
 ### Backend Architecture
 
-The backend uses a **custom routing framework** that abstracts away the web server implementation, allowing the same code to run on Express.js or AWS Lambda:
+A plain **Express 5** app with two thin entry points:
 
-1. **Request Standardization**: Both `_express.js` and `_aws_lambda.mjs` convert platform-specific requests into `StandardizedRequestObject` instances
-2. **Unified Routing**: All routes are defined once in `src/configuration/routing.js` using `Route` and `RoutingConfig` classes
-3. **Middleware System**: Custom middleware runs in `src/configuration/middleware.js` (not Express middleware)
-4. **Data Layer**: Controllers (`src/controllers/`) delegate to data functions (`src/data/`) which issue SQL against Supabase via the shared `pg` pool
+1. **Entry points**: `_express.js` serves the app on a port (local dev, `npm start`); `_aws_lambda.mjs` serves it from API Gateway events through `@codegenie/serverless-express`.
+2. **App**: `app.js` wires helmet, client metadata, CORS, rate limits, the JSON body parser, the `/api` router, a 404, and the error handler, in that order.
+3. **Routing**: every route is an Express route in `src/configuration/routing.js`; write routes carry the `require_admin_code` middleware from `src/configuration/middleware.js`.
+4. **Controllers** (`src/controllers/`) are Express handlers that pass `{query: req.query}` or `{body: req.body}` to **data functions** (`src/data/`), which hold all SQL and know nothing about HTTP.
+
+Errors: data functions throw `new Error(error_config.select_error('key'))`; Express 5 forwards rejected promises to the error handler, which maps the key to a status via `ErrorConfig.prepare_error_notice`. Unknown errors become a generic 500 (details logged, never returned). Error bodies are a JSON string, e.g. `"Not found."`.
 
 **Key classes** (in `src/_library/classes/`):
-- `StandardizedRequestObject` / `StandardizedResponseObject`: Platform-agnostic request/response wrappers
-- `RoutingConfig` / `Route`: Custom routing system with protected/unprotected route separation
-- `MiddlewareConfig`: Custom middleware that runs before route handlers
 - `PostgresConfig`: `pg` connection pool wrapper exposing `query()` and `transaction()`
 - `OpenAIConfig`: Wrapper for OpenAI API (embeddings + chat completions)
 - `VectorSearchHelper`: Helper for pgvector similarity search over application embeddings
@@ -132,17 +131,17 @@ npm run dev
 # Production
 npm start
 
-# Test Lambda handler locally
-npm run lambda_test
-
-# Run tests
+# Integration tests (node:test) against the real database; they never write
 npm test
 
 # Backfill vector embeddings for existing applications
 npm run vectorize-existing-apps
 ```
 
-**Backend runs on port 2021** by default (configurable via `PORT` env var)
+**Backend runs on port 2021** by default (configurable via `PORT` env var). Requires Node 24.
+
+Tests must never write to the database, because it is the real one. Exercise write routes
+only on paths rejected before any SQL runs (bad admin code, missing required field).
 
 ### Frontend
 
@@ -190,7 +189,7 @@ fails with `SELF_SIGNED_CERT_IN_CHAIN`. That CA is committed at
 about TLS is configurable per environment, because Lambda and App Runner have no `.env`
 and their secrets arrive via Secrets Manager rather than `process.env`.
 
-For AWS deployment, secrets are retrieved from AWS Secrets Manager (`prd-secrets` secret) using `@aws-sdk/client-secrets-manager`. The presence of `AWS_EXECUTION_ENV` signals the Lambda runtime. Note that only the keys listed in `src/configuration/secrets.js` are read from there; anything read straight off `process.env` (such as the `PGSSL_*` variables) is simply unset in AWS.
+For AWS deployment, secrets are retrieved from AWS Secrets Manager (`prd-secrets` secret) using `@aws-sdk/client-secrets-manager`. The presence of `AWS_EXECUTION_ENV` or `AWS_LAMBDA_FUNCTION_NAME` signals AWS. Never log a secret: console output lands in CloudWatch. Note that only the keys listed in `src/configuration/secrets.js` are read from there; anything read straight off `process.env` (such as the `PGSSL_*` variables) is simply unset in AWS.
 
 ### Frontend
 
@@ -202,20 +201,24 @@ For AWS deployment, secrets are retrieved from AWS Secrets Manager (`prd-secrets
 
 ### Adding a New Route
 
-1. Create controller function in `src/controllers/[resource].js`
-2. Create data layer function in `src/data/[resource].js`. Query via `db.query()` from
+1. Create data layer function in `src/data/[resource].js`, taking `{query}` or `{body}`
+   rather than a request. Query via `db.query()` from
    `src/configuration/database.js`; use `db.transaction()` whenever a write touches a
    dimension and its bridge tables together. Optional filters use the
    `($1::type IS NULL OR col = $1)` pattern so one clause can drive both the page query
    and the count query. `ORDER BY` can't be parameterized — whitelist sort fields with
    `parse_sort` from `src/_library/functions/query_params.js`.
-3. Register route in `src/configuration/routing.js`:
-   - Add to `unprotected_routes` array for public endpoints
-   - Add to `protected_routes` array for admin-only endpoints (requires authorization header)
+2. Create an Express handler in `src/controllers/[resource].js` that passes `req.query`
+   or `req.body` through and sends the result with `res.status(...).json(...)`. No
+   try/catch — Express 5 forwards rejections to the error handler.
+3. Register it in `src/configuration/routing.js`; add `require_admin_code` before the
+   handler for an admin-only route.
 
 ### Authorization
 
-Write operations (POST, PUT, DELETE) are protected routes requiring an `authorization` header matching the `APPSBYMATTHEW_ADMIN_CODE` secret. The middleware in `src/configuration/middleware.js` validates this before allowing access.
+Write operations (POST, PUT, DELETE) require an `authorization` header matching the `APPSBYMATTHEW_ADMIN_CODE` secret. `require_admin_code` in `src/configuration/middleware.js` checks it (case-insensitive header name, constant-time comparison) before the handler runs.
+
+Rate limits (`express-rate-limit`, per client IP per minute, in memory per Lambda environment): 300 across `/api`, 10 for `/api/chat`.
 
 Frontend admin functionality is toggled via a localStorage key (see `Header.jsx`). The Axios instance in `src/config/api.js` automatically injects the stored key as the `Authorization` header on every request when present.
 
@@ -223,9 +226,9 @@ Frontend admin functionality is toggled via a localStorage key (see `Header.jsx`
 
 When modifying backend code, ensure it works in both environments:
 - **Express**: Uses `_express.js` as entry point
-- **AWS Lambda**: Uses `_aws_lambda.mjs` as handler (exported as `handle_lambda_request`)
+- **AWS Lambda**: Uses `_aws_lambda.mjs` as handler (exported as `handle_lambda_request`), routing on `event.path`
 
-Both convert their respective request formats to `StandardizedRequestObject` and share the same routing configuration.
+Both serve the same `app.js`. The deployed function's handler setting names `_aws_lambda.handle_lambda_request`, so keep that file and export name.
 
 ### Vector Search / AI Chat
 
