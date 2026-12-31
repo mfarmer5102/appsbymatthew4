@@ -3,11 +3,13 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import PageHead from '../components/Layout/PageHead';
 import LoadState from '../components/Layout/LoadState';
 import ProjectImage from '../components/Projects/ProjectImage';
+import Pipeline from '../components/Projects/Pipeline';
 import ProjectForm from '../components/Admin/ProjectForm';
 import { LiveLink, RepositoryLinks, Status } from '../components/Projects/ProjectMeta';
 import NotFound from './NotFound';
 import { usePageTitle, usePortfolio, useSite } from '../context/contexts';
 import { byDate, formatDate, groupSkills, otherVersions, yearOf } from '../lib/projects';
+import { PIPELINES } from '../content/pipelines';
 import '../components/Projects/Projects.css';
 
 const Project = () => {
@@ -41,6 +43,7 @@ const Project = () => {
   }
   if (!project) return <NotFound />;
 
+  const pipeline = PIPELINES[project.title];
   const versions = otherVersions(project, projects).sort(byDate);
   const timeline = [...projects].sort(byDate);
   const position = timeline.indexOf(project);
@@ -82,6 +85,8 @@ const Project = () => {
             )}
           </div>
         </div>
+
+        {pipeline && <Pipeline {...pipeline} />}
 
         {stack.length > 0 && (
           <section>

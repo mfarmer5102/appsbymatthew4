@@ -1,0 +1,22 @@
+.pipeline { display: flex; gap: 40px; margin-top: 24px; padding: 3px; }
+.pipeline li { position: relative; flex: 1 1 0; min-width: 0; padding: 16px; background: var(--tint); box-shadow: var(--pixel-border); }
+.pipeline strong { display: block; margin-bottom: 8px; font: 1.6rem/1 var(--display); }
+.pipeline span { display: block; line-height: 1.45; }
+/* A stepped arrowhead between one box and the next. */
+.pipeline li + li::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -29px;
+  width: 15px;
+  height: 25px;
+  translate: 0 -50%;
+  background: var(--red);
+  clip-path: polygon(0 0, 33% 0, 33% 20%, 67% 20%, 67% 40%, 100% 40%, 100% 60%, 67% 60%, 67% 80%, 33% 80%, 33% 100%, 0 100%);
+}
+.pipeline-note { max-width: 70ch; margin-top: 24px; }
+
+@media (max-width: 860px) {
+  .pipeline { flex-direction: column; }
+  .pipeline li + li::before { top: -32px; left: 50%; translate: -50% 0; rotate: 90deg; }
+}
