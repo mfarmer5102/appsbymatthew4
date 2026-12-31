@@ -21,6 +21,7 @@ The application uses environment variables to configure the API endpoint:
 
 - `npm run dev` - Start development server
 - `npm run build` - Build for production
+- `npm run prerender` - After a build, save a finished HTML copy of every page from the live API
 - `npm run preview` - Preview production build
 
 ## React Compiler

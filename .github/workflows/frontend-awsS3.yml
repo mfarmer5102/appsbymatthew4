@@ -9,6 +9,14 @@ on:
     paths:
       - 'frontend/**'
       - '.github/**'
+  # Pages are saved with the projects and skills in them, so a nightly run picks up admin edits.
+  # To publish an edit sooner, use "Run workflow" on the Actions tab.
+  schedule:
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: frontend-deploy
 
 env:
   AWS_REGION: us-east-1
@@ -33,5 +41,17 @@ jobs:
         run: npm install
       - name: Run build
         run: npm run build
+      - name: Save a finished copy of every page
+        run: npm run prerender
       - name: Upload to S3
         run: aws s3 sync ./dist/. s3://${{ env.AWS_S3_BUCKET }}
+      # CloudFront serves an object named exactly like the address before it falls back to
+      # index.html, so these go up without an extension and need their type spelled out.
+      # --delete drops deleted projects, and the filters keep it to numbered project pages.
+      - name: Upload the saved pages
+        run: |
+          html='text/html; charset=utf-8'
+          aws s3 cp ./dist-pages/applications.html "s3://$AWS_S3_BUCKET/applications" --content-type "$html"
+          aws s3 cp ./dist-pages/skills.html "s3://$AWS_S3_BUCKET/skills" --content-type "$html"
+          aws s3 sync ./dist-pages/applications/ "s3://$AWS_S3_BUCKET/applications/" \
+            --exclude '*' --include '[0-9]*' --delete --content-type "$html"

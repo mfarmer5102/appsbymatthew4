@@ -2,11 +2,12 @@ import { useState } from 'react';
 import PageHead from '../components/Layout/PageHead';
 import LoadState from '../components/Layout/LoadState';
 import NameForm from '../components/Admin/NameForm';
-import { usePageTitle, usePortfolio } from '../context/contexts';
+import { usePageMeta, usePortfolio } from '../context/contexts';
+import { unlistedMeta } from '../lib/seo';
 
 /** The admin page for a table of names: skill types and support statuses. */
 const Lookups = ({ title, noun, source, nameField, keyField, usedBy, api }) => {
-  usePageTitle(title);
+  usePageMeta(unlistedMeta(title));
   const portfolio = usePortfolio();
   const [editing, setEditing] = useState(null);
   const isReady = portfolio.status === 'ready';

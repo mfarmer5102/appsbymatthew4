@@ -16,10 +16,12 @@ const load = async (isAdminMode) => {
   return { projects, skills, skillTypes, statuses };
 };
 
-const PortfolioProvider = ({ children }) => {
+const PortfolioProvider = ({ saved, children }) => {
   const { isAdminMode } = useSite();
-  const [data, setData] = useState(EMPTY);
-  const [status, setStatus] = useState('loading');
+  const [data, setData] = useState({ ...EMPTY, ...saved });
+  const [loadStatus, setStatus] = useState('loading');
+  // Saved data is shown at once and then replaced. Admin forms wait for the real thing.
+  const status = saved && !isAdminMode ? 'ready' : loadStatus;
 
   const refresh = useCallback(async () => {
     const next = await load(isAdminMode);
@@ -48,7 +50,10 @@ const PortfolioProvider = ({ children }) => {
     refresh().catch(() => setStatus('error'));
   }, [refresh]);
 
-  const value = useMemo(() => ({ ...data, status, refresh, retry }), [data, status, refresh, retry]);
+  const value = useMemo(
+    () => ({ ...data, status, loadStatus, refresh, retry }),
+    [data, status, loadStatus, refresh, retry],
+  );
 
   return <PortfolioContext.Provider value={value}>{children}</PortfolioContext.Provider>;
 };

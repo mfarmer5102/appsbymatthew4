@@ -3,12 +3,13 @@ import PageHead from '../components/Layout/PageHead';
 import LoadState from '../components/Layout/LoadState';
 import SkillRow from '../components/Skills/SkillRow';
 import SkillForm from '../components/Admin/SkillForm';
-import { usePageTitle, usePortfolio, useSite } from '../context/contexts';
+import { usePageMeta, usePortfolio, useSite } from '../context/contexts';
+import { skillsMeta } from '../lib/seo';
 import { countProjectsBySkill, groupSkills } from '../lib/projects';
 import './Skills.css';
 
 const Skills = () => {
-  usePageTitle('Skills');
+  usePageMeta(skillsMeta());
   const { projects, skills, status } = usePortfolio();
   const { isAdminMode } = useSite();
   const [search, setSearch] = useState('');
