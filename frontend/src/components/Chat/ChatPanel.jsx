@@ -7,7 +7,8 @@ import { MAX_QUESTION_LENGTH, SUGGESTED_QUESTIONS } from '../../lib/chat';
 import spriteImage from '../../assets/sprite.png';
 import './ChatPanel.css';
 
-const newSessionId = () => `session_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+// Hard to guess, because the API answers with the earlier turns of this session in mind.
+const newSessionId = () => `session_${crypto.randomUUID()}`;
 
 const ChatPanel = () => {
   const { chat, openChat, closeChat, takeQuestion } = useSite();
@@ -103,8 +104,8 @@ const ChatPanel = () => {
       <div className="chat-log" ref={logRef} role="log" tabIndex={0} aria-label="Conversation">
         <div className="chat-message from-assistant">
           <p>
-            Hi, I&rsquo;m an AI assistant that knows Matthew&rsquo;s projects. I answer each
-            question on its own, so give me the full picture every time.
+            Hi, I&rsquo;m an AI assistant that knows Matthew&rsquo;s projects. Ask about one, and
+            feel free to follow up.
           </p>
         </div>
         {messages.length === 0 && (

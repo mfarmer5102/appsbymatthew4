@@ -5,9 +5,8 @@ import {PostgresConfig} from '../_library/classes/postgres.js';
 // qualify it explicitly instead of relying on search_path.
 export const SCHEMA = 'apps_by_matthew';
 
-// dim_application_embedding is keyed on (application_key, model_version), so reads and
-// writes must agree on a version string or a second model's vectors would silently
-// double every vector-search result. This must match OpenAIConfig.embedding_model.
+// Passages are stored per embedding model, so reads and writes must agree on this string.
+// It must match OpenAIConfig.embedding_model. After changing both, queue every project.
 export const EMBEDDING_MODEL_VERSION = 'text-embedding-3-small';
 
 export const postgres_config = new PostgresConfig(secret_config['SUPABASE_DB_URL']);

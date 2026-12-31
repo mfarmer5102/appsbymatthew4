@@ -8,7 +8,8 @@
     "start": "node _express.js",
     "dev": "node --watch _express.js",
     "test": "node --test",
-    "check-db": "node scripts/check_database.js"
+    "check-db": "node scripts/check_database.js",
+    "eval": "node evals/run.js"
   },
   "keywords": [
     "portfolio",

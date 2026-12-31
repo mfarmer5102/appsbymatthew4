@@ -11,7 +11,7 @@ const resource = (path) => ({
 export const applicationsAPI = resource('/applications');
 export const skillsAPI = resource('/skills');
 
-// Chat is stateless for the model: each question is answered on its own.
+// The API keeps the conversation: turns with the same session_id are remembered.
 export const chatAPI = {
   sendMessage: (data) => api.post('/chat', data).then((res) => res.data),
 };

@@ -2,7 +2,7 @@
 // OPENAI_API_KEY from backend/.env), served on an ephemeral port. Run with `npm test`.
 //
 // They never write. Chat is exercised only with an empty message, which returns before
-// calling OpenAI, refreshing the index or logging.
+// calling OpenAI or logging. The index refresh is not called, because it would do real work.
 import {after, before, describe, test} from 'node:test';
 import assert from 'node:assert/strict';
 import {config as load_dotenv} from 'dotenv';
@@ -65,6 +65,32 @@ describe('public reads', () => {
         const {body} = await get_json(`/skills?skill_type=${encodeURIComponent(skill_type)}`);
         assert.ok(body.data.length > 0);
         assert.ok(body.data.every((row) => row.skill_type === skill_type));
+    });
+});
+
+describe('chat lookups', () => {
+    test('a skill filter counts exactly the projects that list it', async () => {
+        const {find_projects} = await import('../src/data/portfolio_lookup.js');
+        const {body: all} = await get_json('/applications?limit=200');
+        const skill = all.data.flatMap((row) => row.skills)[0];
+
+        const {total, projects, skills: [{matched}]} = await find_projects({skills: [skill]});
+        const expected = all.data.filter((row) => row.skills.some((name) => matched.includes(name)));
+        assert.equal(total, expected.length);
+        assert.deepEqual(projects.map((row) => row.title), expected.slice(0, 25).map((row) => row.title));
+
+        const {total: none} = await find_projects({skills: [skill, 'No Such Skill'], match_all_skills: true});
+        assert.equal(none, 0);
+        assert.equal((await find_projects({})).total, all.pagination.total);
+    });
+
+    test('hidden skills are not listed', async () => {
+        const {list_skills} = await import('../src/data/portfolio_lookup.js');
+        const {body} = await get_json('/skills?limit=200');
+        assert.deepEqual(
+            (await list_skills({})).map((row) => row.skill).sort(),
+            body.data.map((row) => row.skill).sort(),
+        );
     });
 });
 
