@@ -74,7 +74,7 @@ export const projectMeta = (project) => {
   };
 };
 
-/** For pages that should stay out of search: admin pages and addresses with nothing at them. */
+/** For pages that should stay out of search, such as addresses with nothing at them. */
 export const unlistedMeta = (title) => ({ title: `${title} | ${SITE_NAME}`, isUnlisted: true });
 
 /** The tags for a page, other than its title, as [tag name, attributes, text]. */

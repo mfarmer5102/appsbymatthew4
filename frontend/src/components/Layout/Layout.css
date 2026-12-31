@@ -14,28 +14,10 @@ main:focus { outline: none; }
 }
 .wordmark { display: flex; align-items: center; gap: 10px; color: inherit; font: 1.9rem/1 var(--display); text-decoration: none; }
 .site-header nav { display: flex; gap: 6px; }
-.site-header nav a, .admin-bar a { padding: 9px 12px; color: inherit; font-weight: 600; text-decoration: none; }
-.site-header nav a:hover, .admin-bar a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
-.site-header nav a.active, .admin-bar a.active { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.site-header nav a { padding: 9px 12px; color: inherit; font-weight: 600; text-decoration: none; }
+.site-header nav a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.site-header nav a.active { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .site-controls { display: flex; align-items: center; gap: 12px; margin-left: auto; }
-.admin-switch { min-height: 36px; padding: 0 12px; font-weight: 600; border: 3px solid currentColor; }
-.admin-switch[aria-pressed='true'] { background: var(--sky-ink); border-color: var(--sky-ink); color: var(--sky); }
-
-.admin-bar {
-  position: relative;
-  z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 20px;
-  padding: 2px max(8px, calc(50% - 612px));
-  background: #16213a;
-  color: #fff;
-}
-.admin-bar .text-button { color: #fff; }
-/* The sky runs up behind the header; with the admin bar between them it starts below. */
-.admin-bar + main > .world, .admin-bar + main > .page-head { margin-top: 0; padding-top: 0; }
-.site-header:has(+ .admin-bar) { background: var(--sky); }
 
 .page-head {
   position: relative;
@@ -109,10 +91,6 @@ main:focus { outline: none; }
   .site-controls { margin: 0; gap: 6px; }
   .page-head-clouds { left: 45%; }
   .footer-soil .wrap { padding-bottom: 60px; }
-}
-@media (max-width: 480px) {
-  /* The admin switch needs the room, and the logo still says where Home is. */
-  .site-header:has(.admin-switch) .wordmark span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .toast { animation-name: toast-still; }

@@ -116,8 +116,6 @@ button:disabled { cursor: not-allowed; }
 .icon-button { display: grid; place-items: center; width: 44px; height: 44px; font-size: 1.25rem; }
 .icon-button:hover { background: rgb(0 0 0 / .12); }
 .text-button { min-height: 32px; color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
-.text-button.danger { color: var(--red); }
-[data-theme='dark'] .text-button.danger, [data-theme='dark'] .form-error { color: #ff9a9e; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; padding-left: 3px; }
 
 .shot { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; object-fit: cover; background: var(--tint); }
@@ -132,8 +130,6 @@ button:disabled { cursor: not-allowed; }
 
 .skill-row { display: flex; align-items: center; gap: 12px; min-height: 36px; }
 .skill-row > :first-child { flex: 1; }
-.skill-admin { display: flex; align-items: center; gap: 10px; }
-.skill-admin em { color: var(--soft); font-size: .95rem; font-style: normal; }
 
 input:not([type='checkbox']), select, textarea {
   width: 100%;
@@ -148,21 +144,11 @@ input:not([type='checkbox']), select, textarea {
 input::placeholder, textarea::placeholder { color: var(--soft); opacity: 1; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 1px; }
 textarea { resize: vertical; }
-.field > label, .modal legend { display: block; margin-bottom: 6px; font-weight: 600; }
-.field small, .checkbox small { display: block; margin-top: 4px; color: var(--soft); font-size: .95rem; }
-.form-error, .field small.form-error { color: var(--red); font-weight: 600; }
-.checkbox { display: flex; align-items: flex-start; gap: 11px; padding-block: 5px; }
-.checkbox input { flex: none; width: 20px; height: 20px; margin-top: 3px; accent-color: var(--red); }
 
 .empty { padding-block: 48px; text-align: center; font-size: 1.15rem; }
 .empty .btn { margin-top: 20px; }
 .loading::after { content: ''; display: inline-block; width: 1.5em; text-align: left; animation: dots 1.2s steps(1) infinite; }
 @keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
-
-.lookup-list { max-width: 720px; }
-.lookup-list li { display: flex; align-items: center; gap: 24px; padding-block: 12px; border-bottom: 3px solid var(--tint); }
-.lookup-list strong { flex: 1; }
-.lookup-list span:not(.sr-only) { color: var(--soft); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; }

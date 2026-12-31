@@ -1,5 +1,5 @@
 /** The strip of sky every inner page opens with. */
-const PageHead = ({ title, children, action }) => (
+const PageHead = ({ title, children }) => (
   <div className="page-head">
     <div className="page-head-clouds" aria-hidden="true" />
     <div className="wrap">
@@ -7,7 +7,6 @@ const PageHead = ({ title, children, action }) => (
         <h1>{title}</h1>
         {children}
       </div>
-      {action}
     </div>
     <div className="page-head-ground" aria-hidden="true" />
   </div>

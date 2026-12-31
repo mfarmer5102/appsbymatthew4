@@ -4,7 +4,7 @@ import { applyHead } from '../lib/seo';
 export const SiteContext = createContext(null);
 export const PortfolioContext = createContext(null);
 
-/** Theme, admin mode and the chat panel. */
+/** Theme and the chat panel. */
 export const useSite = () => useContext(SiteContext);
 
 /** Projects and skills, loaded once and shared by every page. */
