@@ -14,7 +14,7 @@ A plain **Express 5** app with two thin entry points:
 
 1. **Entry points**: `_express.js` serves the app on a port (local dev, `npm start`); `_aws_lambda.mjs` serves it from API Gateway events through `@codegenie/serverless-express`.
 2. **App**: `app.js` wires helmet, client metadata, CORS, rate limits, the JSON body parser, the `/api` router, a 404, and the error handler, in that order.
-3. **Routing**: every route is an Express route in `src/configuration/routing.js`; write routes carry the `require_admin_code` middleware from `src/configuration/middleware.js`.
+3. **Routing**: every route is an Express route in `src/configuration/routing.js`. All are public, and none changes portfolio content.
 4. **Controllers** (`src/controllers/`) are Express handlers that pass `{query: req.query}` or `{body: req.body}` to **data functions** (`src/data/`), which hold all SQL and know nothing about HTTP.
 
 Errors: data functions throw `new Error(error_config.select_error('key'))`; Express 5 forwards rejected promises to the error handler, which maps the key to a status via `ErrorConfig.prepare_error_notice`. Unknown errors become a generic 500 (details logged, never returned). Error bodies are a JSON string, e.g. `"Not found."`.
@@ -101,10 +101,9 @@ Deletes are always soft, which is what keeps the foreign keys satisfied.
 
 Every dimension also carries `created_at` / `updated_at`. Only `dim_application` and
 `dim_support_status` default `created_at` to `now()`; on `dim_skill` and `dim_skill_type`
-it is a plain nullable column. That inconsistency is inert today because the data layer
-writes both timestamps explicitly on every INSERT and `updated_at = now()` on every
-UPDATE — but a row inserted outside that layer will have a NULL `created_at` on two of the
-four tables.
+it is a plain nullable column. That inconsistency is inert today as long as every
+INSERT sets both timestamps explicitly (see "Editing Content"); one that does not leaves
+a NULL `created_at` on two of the four tables.
 
 Conversation log:
 - **fact_chat_message**: one row per chat message, two per request, sharing a
@@ -121,7 +120,7 @@ has no memory of earlier turns.
 
 ### API Routes
 
-**Unprotected (public):**
+All public:
 ```
 GET  /api/applications
 GET  /api/skill-types
@@ -130,15 +129,8 @@ GET  /api/support-status
 POST /api/chat
 ```
 
-**Protected (require `authorization` header):**
-```
-POST             /api/admin/verify
-POST/PUT/DELETE  /api/applications
-POST             /api/applications/vectorize
-POST/PUT/DELETE  /api/skill-types
-POST/PUT/DELETE  /api/skills
-POST/PUT/DELETE  /api/support-status
-```
+There are no create, update or delete routes. Matthew's projects and skills are edited
+directly in the database (see "Editing Content").
 
 ## Development Commands
 
@@ -158,15 +150,12 @@ npm start
 
 # Integration tests (node:test) against the real database; they never write
 npm test
-
-# Backfill vector embeddings for existing applications
-npm run vectorize-existing-apps
 ```
 
 **Backend runs on port 2021** by default (configurable via `PORT` env var). Requires Node 24.
 
-Tests must never write to the database, because it is the real one. Exercise write routes
-only on paths rejected before any SQL runs (bad admin code, missing required field).
+Tests must never write to the database, because it is the real one. Send chat only an empty
+message, or replace `db` and `openai_config` as `test/application_embeddings.test.js` does.
 
 ### Frontend
 
@@ -202,7 +191,6 @@ npm test
 Required variables:
 - `SUPABASE_DB_URL`: Supabase PostgreSQL connection string. Use the **transaction
   pooler** (port 6543) — it suits both App Runner and Lambda.
-- `APPSBYMATTHEW_ADMIN_CODE`: Secret used to authorize protected routes
 - `OPENAI_API_KEY`: OpenAI API key (used for chat completions and embeddings)
 - `NODE_ENV`: development or production
 - `PORT`: Server port (default: 2021)
@@ -242,16 +230,12 @@ For AWS deployment, secrets are retrieved from AWS Secrets Manager (`prd-secrets
 2. Create an Express handler in `src/controllers/[resource].js` that passes `req.query`
    or `req.body` through and sends the result with `res.status(...).json(...)`. No
    try/catch — Express 5 forwards rejections to the error handler.
-3. Register it in `src/configuration/routing.js`; add `require_admin_code` before the
-   handler for an admin-only route.
+3. Register it in `src/configuration/routing.js`. Every route is public, so it must not change
+   portfolio content.
 
-### Authorization
-
-Write operations (POST, PUT, DELETE) require an `authorization` header matching the `APPSBYMATTHEW_ADMIN_CODE` secret. `require_admin_code` in `src/configuration/middleware.js` checks it (case-insensitive header name, constant-time comparison) before the handler runs.
+### Rate Limits
 
 Rate limits (`express-rate-limit`, per client IP per minute, in memory per Lambda environment): 300 across `/api`, 10 for `/api/chat`.
-
-The frontend is read-only: it has no admin mode, never sends the admin code, and calls no write route. Content changes go through the protected API routes or straight to the database.
 
 ### Dual Runtime Support
 
@@ -281,14 +265,18 @@ Logging happens in `src/data/chat_log.js` and never throws: `/api/chat` is publi
 failed insert must not turn a good answer into the canned apology. Console output is the
 only signal that logging broke.
 
-Embedding generation always happens *outside* the write transaction, so a slow OpenAI
-call never holds a pooler connection open. A failure there is non-fatal: the application
-saves without an embedding and the next chat message fills it in.
+The refresh in step 1 never throws, and a failed one is retried by the next message. To force
+an embedding to be rebuilt, set its `embedded_text` to NULL.
 
-Projects may therefore be edited directly in the database with no re-indexing step.
-To force every embedding to be rebuilt, run `npm run vectorize-existing-apps` from `backend/`.
 To sanity-check the database (connectivity, pgvector, identity sequences, embedding
 coverage), run `npm run check-db`.
+
+### Editing Content
+
+Edit the `apps_by_matthew` tables directly, in one transaction when an application and its
+bridge rows change together. Set `updated_at = now()` on every UPDATE, and both timestamps on
+every INSERT. Delete by setting `deleted_at`, never by removing the row. The chat picks a
+change up on its next message; run the frontend workflow by hand to refresh the saved pages.
 
 ## Deployment Notes
 

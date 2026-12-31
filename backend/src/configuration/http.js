@@ -16,7 +16,6 @@ export const cors_options = {
 
         callback(null, allowed);
     },
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    // Authorization carries the admin code on write requests.
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    methods: ['GET', 'POST'],
+    allowedHeaders: ['Content-Type'],
 };

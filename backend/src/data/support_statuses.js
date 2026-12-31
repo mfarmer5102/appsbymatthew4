@@ -1,8 +1,6 @@
 import {db, SCHEMA} from '../configuration/database.js';
-import {error_config} from '../configuration/errors.js';
 import {
     parse_optional_text,
-    parse_optional_int,
     parse_pagination,
     build_pagination,
 } from '../_library/functions/query_params.js';
@@ -13,10 +11,6 @@ const SUPPORT_STATUS_COLUMNS = `
     ss.created_at,
     ss.updated_at
 `;
-
-// INSERT and UPDATE have no table alias to qualify against, so RETURNING needs the
-// bare column names.
-const SUPPORT_STATUS_RETURNING = `support_status_key, support_status, created_at, updated_at`;
 
 const SUPPORT_STATUS_FILTERS = `
     FROM ${SCHEMA}.dim_support_status ss
@@ -52,72 +46,4 @@ export const do_get_many = async ({query = {}} = {}) => {
         data: rows,
         pagination: build_pagination(count_rows[0].total, limit, offset, rows.length),
     };
-};
-
-export const do_create = async ({body = {}} = {}) => {
-    const support_status = parse_optional_text(body.support_status);
-    if (!support_status) {
-        throw new Error(error_config.select_error('missing_required_field'));
-    }
-
-    const {rows} = await db.query(
-        `
-        INSERT INTO ${SCHEMA}.dim_support_status (support_status, created_at, updated_at)
-        VALUES ($1, now(), now())
-        RETURNING ${SUPPORT_STATUS_RETURNING}
-        `,
-        [support_status],
-    );
-
-    return rows[0];
-};
-
-export const do_update = async ({body = {}} = {}) => {
-    const support_status_key = parse_optional_int(body.support_status_key);
-    const support_status = parse_optional_text(body.support_status);
-
-    if (support_status_key === null || !support_status) {
-        throw new Error(error_config.select_error('missing_required_field'));
-    }
-
-    const {rows} = await db.query(
-        `
-        UPDATE ${SCHEMA}.dim_support_status
-        SET support_status = $2, updated_at = now()
-        WHERE support_status_key = $1
-          AND deleted_at IS NULL
-        RETURNING ${SUPPORT_STATUS_RETURNING}
-        `,
-        [support_status_key, support_status],
-    );
-
-    if (rows.length === 0) {
-        throw new Error(error_config.select_error('support_status_not_found'));
-    }
-
-    return rows[0];
-};
-
-export const do_delete = async ({body = {}} = {}) => {
-    const support_status_key = parse_optional_int(body.support_status_key);
-    if (support_status_key === null) {
-        throw new Error(error_config.select_error('missing_required_field'));
-    }
-
-    // Soft delete only, so dim_application's foreign key stays satisfied.
-    const {rowCount} = await db.query(
-        `
-        UPDATE ${SCHEMA}.dim_support_status
-        SET deleted_at = now(), updated_at = now()
-        WHERE support_status_key = $1
-          AND deleted_at IS NULL
-        `,
-        [support_status_key],
-    );
-
-    if (rowCount === 0) {
-        throw new Error(error_config.select_error('support_status_not_found'));
-    }
-
-    return {support_status_key, deleted: true};
 };

@@ -31,13 +31,10 @@ export function format_for_vectorization({title, description, skills, support_st
  * Store embeddings with the text each was made from. One statement in key order, so two
  * chat turns refreshing the same applications cannot deadlock.
  *
- * @param {{query: Function}} client - The pool, or a transaction's client
  * @param {Array<{application_key: number, text: string, embedding: number[]}>} entries
  */
-export async function upsert_embeddings(client, entries) {
-    if (entries.length === 0) return;
-
-    await client.query(
+async function upsert_embeddings(entries) {
+    await db.query(
         `
         INSERT INTO ${SCHEMA}.dim_application_embedding
             (application_key, model_version, embedding, embedded_text)
@@ -109,7 +106,7 @@ export async function refresh_outdated_embeddings() {
             outdated.map((row) => row.text),
             REFRESH_REQUEST_OPTIONS,
         );
-        await upsert_embeddings(db, outdated.map((row, i) => ({...row, embedding: embeddings[i]})));
+        await upsert_embeddings(outdated.map((row, i) => ({...row, embedding: embeddings[i]})));
 
         console.log(`Refreshed ${outdated.length} application embedding(s).`);
     } catch (error) {

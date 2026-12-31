@@ -20,7 +20,7 @@ export class SecretConfig {
 
     /**
      * Throws if a secret bundle cannot be read. Failing loudly at startup beats serving
-     * requests with an undefined database URL or admin code.
+     * requests with an undefined database URL.
      */
     async apply_list_of_secrets() {
         if (!this.is_aws_originated) {
