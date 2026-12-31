@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --port 2020",
     "build": "vite build",
+    "prerender": "node scripts/prerender.js",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --test \"src/**/*.test.js\""

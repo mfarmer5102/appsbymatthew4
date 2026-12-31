@@ -4,12 +4,13 @@ import PageHead from '../components/Layout/PageHead';
 import LoadState from '../components/Layout/LoadState';
 import ProjectCard from '../components/Projects/ProjectCard';
 import ProjectForm from '../components/Admin/ProjectForm';
-import { usePageTitle, usePortfolio, useSite } from '../context/contexts';
+import { usePageMeta, usePortfolio, useSite } from '../context/contexts';
+import { projectsMeta } from '../lib/seo';
 import { countProjectsBySkill, filterProjects } from '../lib/projects';
 import '../components/Projects/Projects.css';
 
 const Projects = () => {
-  usePageTitle('Projects');
+  usePageMeta(projectsMeta());
   const { projects, status } = usePortfolio();
   const { isAdminMode } = useSite();
   const [params, setParams] = useSearchParams();

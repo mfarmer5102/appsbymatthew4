@@ -3,14 +3,15 @@ import { Link } from 'react-router-dom';
 import World from '../components/World/World';
 import LoadState from '../components/Layout/LoadState';
 import { LiveLink, Status } from '../components/Projects/ProjectMeta';
-import { usePageTitle, usePortfolio, useSite } from '../context/contexts';
+import { usePageMeta, usePortfolio, useSite } from '../context/contexts';
+import { homeMeta } from '../lib/seo';
 import { byDate, formatDate } from '../lib/projects';
 import { SUGGESTED_QUESTIONS } from '../lib/chat';
 import spriteImage from '../assets/sprite.png';
 import './Home.css';
 
 const Home = () => {
-  usePageTitle('');
+  usePageMeta(homeMeta());
   const { projects, status } = usePortfolio();
   const { openChat } = useSite();
   const [chosen, setChosen] = useState(null);

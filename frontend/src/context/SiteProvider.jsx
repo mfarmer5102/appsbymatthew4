@@ -5,7 +5,9 @@ import { readStorage, writeStorage } from '../lib/storage';
 
 const SiteProvider = ({ children }) => {
   // index.html has already set the attribute, from the saved choice or the system's.
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light');
+  const [theme, setTheme] = useState(
+    () => (typeof document !== 'undefined' && document.documentElement.dataset.theme) || 'light',
+  );
   // True only once the server has accepted the stored code, so nothing about admin mode
   // shows to someone who merely has a value saved under that key.
   const [isAdmin, setIsAdmin] = useState(false);

@@ -2,9 +2,9 @@ import { usePortfolio } from '../../context/contexts';
 
 /** What a page shows until the portfolio has loaded, or if it never does. */
 const LoadState = () => {
-  const { status, retry } = usePortfolio();
+  const { loadStatus, retry } = usePortfolio();
 
-  if (status === 'error') {
+  if (loadStatus === 'error') {
     return (
       <div className="empty" role="alert">
         <p>The projects could not be loaded. The server may be waking up.</p>

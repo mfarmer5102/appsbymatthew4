@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import PageHead from '../components/Layout/PageHead';
-import { usePageTitle } from '../context/contexts';
+import { usePageMeta } from '../context/contexts';
+import { unlistedMeta } from '../lib/seo';
 
 const NotFound = () => {
-  usePageTitle('Page not found');
+  usePageMeta(unlistedMeta('Page not found'));
   return (
     <>
       <PageHead title="Nothing at this address" />

@@ -7,7 +7,8 @@ import Pipeline from '../components/Projects/Pipeline';
 import ProjectForm from '../components/Admin/ProjectForm';
 import { LiveLink, RepositoryLinks, Status } from '../components/Projects/ProjectMeta';
 import NotFound from './NotFound';
-import { usePageTitle, usePortfolio, useSite } from '../context/contexts';
+import { usePageMeta, usePortfolio, useSite } from '../context/contexts';
+import { projectMeta } from '../lib/seo';
 import { byDate, formatDate, groupSkills, otherVersions, yearOf } from '../lib/projects';
 import { PIPELINES } from '../content/pipelines';
 import '../components/Projects/Projects.css';
@@ -15,12 +16,12 @@ import '../components/Projects/Projects.css';
 const Project = () => {
   const { key } = useParams();
   const navigate = useNavigate();
-  const { projects, skills, status } = usePortfolio();
+  const { projects, skills, status, loadStatus } = usePortfolio();
   const { isAdminMode, openChat } = useSite();
   const [isEditing, setIsEditing] = useState(false);
 
   const project = projects.find((item) => String(item.application_key) === key);
-  usePageTitle(project?.title ?? 'Projects');
+  usePageMeta(project ? projectMeta(project) : null);
 
   const stack = useMemo(() => {
     if (!project) return [];
@@ -33,7 +34,8 @@ const Project = () => {
     );
   }, [project, skills]);
 
-  if (status !== 'ready') {
+  // A project newer than the saved data only turns up once the load is done.
+  if (status !== 'ready' || (!project && loadStatus !== 'ready')) {
     return (
       <>
         <PageHead title="Projects" />
