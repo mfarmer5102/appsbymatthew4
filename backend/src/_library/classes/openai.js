@@ -5,11 +5,13 @@ export class OpenAIConfig {
     constructor(api_key) {
         this.client = new OpenAI({ apiKey: api_key });
         this.embedding_model = 'text-embedding-3-small'; // 1536 dimensions
-        this.chat_model = 'gpt-5.6-luna';
-        // GPT-5-family models take `max_completion_tokens` (which also covers hidden
+        this.chat_model = 'gpt-6-luna';
+        // Reasoning models take `max_completion_tokens` (which also covers hidden
         // reasoning tokens) instead of `max_tokens`, and reject a non-default
         // `temperature`. Sending either legacy param fails the whole request with a 400.
-        this.chat_params = { max_completion_tokens: 1000 };
+        // Effort defaults to medium; low is enough for short answers drawn from the
+        // context, and leaves the token limit for the visible answer.
+        this.chat_params = { max_completion_tokens: 2000, reasoning_effort: 'low' };
     }
 
     /**
@@ -70,7 +72,7 @@ export class OpenAIConfig {
                 // specific than the alias in this.chat_model.
                 model: response.model || this.chat_model,
                 prompt_tokens: response.usage?.prompt_tokens ?? null,
-                // For the GPT-5 family this includes the hidden reasoning tokens, so it
+                // For reasoning models this includes the hidden reasoning tokens, so it
                 // can be much larger than the visible answer suggests.
                 completion_tokens: response.usage?.completion_tokens ?? null,
             };
