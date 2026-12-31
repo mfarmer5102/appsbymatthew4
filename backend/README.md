@@ -64,7 +64,9 @@ Hidden skills are left out unless `include_hidden=true`.
 
 `POST /api/chat` with `{message, session_id?}` embeds the message, finds related
 projects by vector search, and answers with a chat completion. It returns
-`{message, session_id, sources}`. Every turn is logged to `fact_chat_message`, but the
+`{message, session_id, sources}`. Projects that are new or changed since they were last
+embedded are re-embedded first, so edits made directly in the database need no extra
+step. Every turn is logged to `fact_chat_message`, but the
 model never sees earlier turns.
 
 ### Admin writes
@@ -83,8 +85,7 @@ Each requires the `APPSBYMATTHEW_ADMIN_CODE` value in the `Authorization` header
 | `POST` / `PUT` / `DELETE /api/support-status` | `support_status`; `support_status_key` to update or delete |
 
 Deletes are soft. Writing an application embeds it for chat;
-if that OpenAI call fails, the application still saves and just won't appear in chat
-until `POST /api/applications/vectorize` (or `npm run vectorize-existing-apps`).
+if that OpenAI call fails, the application still saves and the next chat message embeds it.
 
 ## Security
 

@@ -133,11 +133,11 @@ export class OpenAIConfig {
 
     /**
      * Batch generate embeddings for multiple texts
-     * Useful for initial vectorization of existing records
      * @param {Array<string>} texts - Array of texts to embed
+     * @param {object} [request_options] - OpenAI client options, e.g. {timeout, maxRetries}
      * @returns {Promise<Array<Array<number>>>} - Array of embedding vectors
      */
-    async batchGenerateEmbeddings(texts) {
+    async batchGenerateEmbeddings(texts, request_options) {
         try {
             // OpenAI allows up to 2048 inputs per request for embeddings
             // We'll batch in groups of 100 to be safe
@@ -145,12 +145,12 @@ export class OpenAIConfig {
             const results = [];
 
             for (let i = 0; i < texts.length; i += batchSize) {
-                const batch = texts.slice(i, i + batchSize);
+                const batch = texts.slice(i, i + batchSize).map((text) => text.substring(0, 30000));
 
                 const response = await this.client.embeddings.create({
                     model: this.embedding_model,
                     input: batch,
-                });
+                }, request_options);
 
                 results.push(...response.data.map(d => d.embedding));
             }

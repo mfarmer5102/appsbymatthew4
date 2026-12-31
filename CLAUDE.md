@@ -93,7 +93,7 @@ Bridges (these replace what were array fields on the Mongo documents):
 
 Embeddings:
 - **dim_application_embedding**: keyed `(application_key, model_version)` with a
-  `vector(1536)` column. Reads and writes must filter on `EMBEDDING_MODEL_VERSION` from
+  `vector(1536)` column and `embedded_text`, the exact text the vector was made from. Reads and writes must filter on `EMBEDDING_MODEL_VERSION` from
   `src/configuration/database.js`, or a second model's vectors would duplicate results.
 
 All four dimensions soft-delete via `deleted_at` and are filtered out of API responses.
@@ -265,7 +265,8 @@ Both serve the same `app.js`. The deployed function's handler setting names `_aw
 
 Applications are embedded with OpenAI's `text-embedding-3-small` model (1536 dims) into
 `dim_application_embedding`. The `/api/chat` endpoint:
-1. Embeds the user message
+1. Embeds the user message and, alongside it, any live application whose current text
+   differs from its `embedded_text` (`src/data/application_embeddings.js`)
 2. Runs a pgvector cosine search (`<=>`) over `dim_application_embedding`, joining the
    dimension and bridge tables so the model sees skill and status *names*
 3. Passes those projects as context to a chat completion
@@ -282,10 +283,10 @@ only signal that logging broke.
 
 Embedding generation always happens *outside* the write transaction, so a slow OpenAI
 call never holds a pooler connection open. A failure there is non-fatal: the application
-saves without an embedding and simply won't appear in chat until re-vectorized.
+saves without an embedding and the next chat message fills it in.
 
-A project written straight to the database is not embedded either. To backfill embeddings, run
-`npm run vectorize-existing-apps` from `backend/`, or call `POST /api/applications/vectorize`.
+Projects may therefore be edited directly in the database with no re-indexing step.
+To force every embedding to be rebuilt, run `npm run vectorize-existing-apps` from `backend/`.
 To sanity-check the database (connectivity, pgvector, identity sequences, embedding
 coverage), run `npm run check-db`.
 

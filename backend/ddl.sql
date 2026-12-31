@@ -173,6 +173,7 @@ CREATE TABLE apps_by_matthew.dim_application_embedding (
 	model_version text NOT NULL,
 	embedding public.vector NOT NULL,
 	created_at timestamptz DEFAULT now() NULL,
+	embedded_text text NULL,
 	CONSTRAINT dim_application_embedding_pkey PRIMARY KEY (application_key, model_version),
 	CONSTRAINT dim_application_embedding_application_key_fkey FOREIGN KEY (application_key) REFERENCES apps_by_matthew.dim_application(application_key)
 );

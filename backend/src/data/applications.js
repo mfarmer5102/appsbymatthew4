@@ -1,6 +1,7 @@
-import {db, SCHEMA, EMBEDDING_MODEL_VERSION} from '../configuration/database.js';
+import {db, SCHEMA} from '../configuration/database.js';
 import {error_config} from '../configuration/errors.js';
 import {openai_config} from '../configuration/openai.js';
+import {format_for_vectorization, upsert_embeddings} from './application_embeddings.js';
 import {
     parse_optional_text,
     parse_optional_bool,
@@ -62,22 +63,6 @@ const APPLICATION_FILTERS = `
 `;
 
 /**
- * Build the text an application is embedded from. Skill names and the support status
- * label are resolved from their keys first, so the vector reflects readable terms
- * ("React", "Active") rather than surrogate integers a user would never type.
- */
-function format_for_vectorization({title, description, skills, support_status}) {
-    const parts = [];
-
-    if (title) parts.push(`Title: ${title}`);
-    if (description) parts.push(`Description: ${description}`);
-    if (skills && skills.length > 0) parts.push(`Technologies/Skills: ${skills.join(', ')}`);
-    if (support_status) parts.push(`Support Status: ${support_status}`);
-
-    return parts.join('\n');
-}
-
-/**
  * Resolve the display text behind a support status key and a set of skill keys in a
  * single round trip, for embedding purposes.
  */
@@ -105,37 +90,17 @@ async function resolve_embedding_terms(support_status_key, skill_keys) {
 /**
  * Embeddings are generated before any transaction opens. The OpenAI call is slow and
  * unrelated to the write, and holding a pooler slot open across it would be wasteful.
- * Failure stays non-fatal, matching the previous behaviour: the application saves, it
- * just will not surface in chat until re-vectorized.
+ * Failure is non-fatal: the application saves, and the next chat message embeds it.
  */
 async function generate_embedding_or_null(source) {
     try {
-        const text_to_vectorize = format_for_vectorization(source);
-        if (!text_to_vectorize) return null;
-        return await openai_config.generateEmbedding(text_to_vectorize);
+        const text = format_for_vectorization(source);
+        if (!text) return null;
+        return {text, embedding: await openai_config.generateEmbedding(text)};
     } catch (error) {
         console.error(`Failed to generate embedding for "${source.title}":`, error.message);
         return null;
     }
-}
-
-/**
- * pgvector's text input format is a bracketed list, which is exactly JSON's.
- */
-const to_vector_literal = (embedding) => JSON.stringify(embedding);
-
-async function upsert_embedding(client, application_key, embedding) {
-    if (!embedding) return;
-
-    await client.query(
-        `
-        INSERT INTO ${SCHEMA}.dim_application_embedding (application_key, model_version, embedding)
-        VALUES ($1, $2, $3::vector)
-        ON CONFLICT (application_key, model_version)
-        DO UPDATE SET embedding = EXCLUDED.embedding, created_at = now()
-        `,
-        [application_key, EMBEDDING_MODEL_VERSION, to_vector_literal(embedding)],
-    );
 }
 
 /**
@@ -291,7 +256,7 @@ export const do_create = async ({body: request_body = {}} = {}) => {
     const body = read_application_body(request_body);
 
     const terms = await resolve_embedding_terms(body.support_status_key, body.skill_keys);
-    const embedding = await generate_embedding_or_null({
+    const embedded = await generate_embedding_or_null({
         title: body.title,
         description: body.description,
         skills: terms.skills,
@@ -323,7 +288,7 @@ export const do_create = async ({body: request_body = {}} = {}) => {
 
             await replace_skill_links(client, application_key, body.skill_keys);
             await replace_repository_links(client, application_key, body.repository_urls);
-            await upsert_embedding(client, application_key, embedding);
+            if (embedded) await upsert_embeddings(client, [{application_key, ...embedded}]);
 
             return await select_application(client, application_key);
         });
@@ -341,7 +306,7 @@ export const do_update = async ({body: request_body = {}} = {}) => {
     const body = read_application_body(request_body);
 
     const terms = await resolve_embedding_terms(body.support_status_key, body.skill_keys);
-    const embedding = await generate_embedding_or_null({
+    const embedded = await generate_embedding_or_null({
         title: body.title,
         description: body.description,
         skills: terms.skills,
@@ -382,7 +347,7 @@ export const do_update = async ({body: request_body = {}} = {}) => {
 
             await replace_skill_links(client, application_key, body.skill_keys);
             await replace_repository_links(client, application_key, body.repository_urls);
-            await upsert_embedding(client, application_key, embedding);
+            if (embedded) await upsert_embeddings(client, [{application_key, ...embedded}]);
 
             return await select_application(client, application_key);
         });
@@ -405,22 +370,20 @@ export const do_vectorize = async () => {
     let failed = 0;
 
     for (const application of rows) {
-        const embedding = await generate_embedding_or_null({
+        const embedded = await generate_embedding_or_null({
             title: application.title,
             description: application.description,
             skills: application.skills,
             support_status: application.support_status,
         });
 
-        if (!embedding) {
+        if (!embedded) {
             failed++;
             continue;
         }
 
         try {
-            await db.transaction(async (client) => {
-                await upsert_embedding(client, application.application_key, embedding);
-            });
+            await upsert_embeddings(db, [{application_key: application.application_key, ...embedded}]);
             processed++;
         } catch (error) {
             console.error(`Failed to store embedding for "${application.title}":`, error.message);
