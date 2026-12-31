@@ -1,10 +1,10 @@
-import { Link } from 'react-router-dom';
+import SkillLink from './SkillLink';
 
 /** A skill, linked to the projects that use it if there are any. */
 const SkillRow = ({ skill, isUsed, onEdit }) => (
   <li className="skill-row">
     {isUsed ? (
-      <Link to={`/applications?skill=${encodeURIComponent(skill.skill)}`}>{skill.skill}</Link>
+      <SkillLink skill={skill.skill} />
     ) : (
       <span>{skill.skill}</span>
     )}

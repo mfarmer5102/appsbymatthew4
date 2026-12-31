@@ -4,6 +4,7 @@ import PageHead from '../components/Layout/PageHead';
 import LoadState from '../components/Layout/LoadState';
 import ProjectImage from '../components/Projects/ProjectImage';
 import Pipeline from '../components/Projects/Pipeline';
+import SkillLink from '../components/Skills/SkillLink';
 import ProjectForm from '../components/Admin/ProjectForm';
 import { LiveLink, RepositoryLinks, Status } from '../components/Projects/ProjectMeta';
 import NotFound from './NotFound';
@@ -99,7 +100,7 @@ const Project = () => {
                   <dt>{group.type}</dt>
                   <dd>
                     {group.skills.map(({ skill }) => (
-                      <Link key={skill} to={`/applications?skill=${encodeURIComponent(skill)}`}>{skill}</Link>
+                      <SkillLink key={skill} skill={skill} />
                     ))}
                   </dd>
                 </div>
