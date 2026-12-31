@@ -24,7 +24,7 @@ const Home = () => {
   return (
     <>
       <World projects={timeline} index={Math.max(index, 0)} onChange={setChosen}>
-        <h1>I’m Matthew, a data engineer who builds with AI.</h1>
+        <h1>I’m Matthew, a data engineer who builds it all.</h1>
         <p>
           I’ve worked on data jobs that pull and transform hundreds of millions of records. On my own
           time I build the whole thing: the pipeline, the app and the AI on top. Pick a stop and I’ll
