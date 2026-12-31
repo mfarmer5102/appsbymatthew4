@@ -91,6 +91,11 @@ Bridges (these replace what were array fields on the Mongo documents):
 - **bridge_application_repository**: application ↔ repository URL. No ordinal column, so
   repository order is not preserved; queries sort by URL for stable output.
 
+Work history:
+- **dim_career_entry**: jobs and education, one row each, `end_date` NULL while current,
+  other gaps NULL when undisclosed. Only the
+  chat reads it. Public content, soft-deleted.
+
 Search index:
 - **dim_application_document**: longer Markdown writing about a project. Public content.
 - **dim_application_passage**: derived from the project and its documents, one row per passage,
@@ -262,6 +267,8 @@ answers. It must answer after 3 rounds or 10 seconds of lookups. The tools are i
 - `search_passages` (`passages.js`): vector and full-text search, merged with reciprocal rank
   fusion, then re-ranked by the chat model. A failed re-ranking falls back to the merged order.
 - `find_projects` and `list_skills` (`portfolio_lookup.js`): exact counts and filters.
+- `get_work_history` (`career.js`): every job and qualification. It returns them all, so it needs no
+  search index; an edit shows in the next answer.
 
 Tools need the Responses API: Chat Completions rejects them unless reasoning is off.
 
@@ -296,6 +303,9 @@ Edit the `apps_by_matthew` tables directly, in one transaction when an applicati
 bridge rows change together. Set `updated_at = now()` on every UPDATE, and both timestamps on
 every INSERT. Delete by setting `deleted_at`, never by removing the row. Triggers re-index the
 project for the chat within seconds; run the frontend workflow by hand to refresh the saved pages.
+
+Work history goes in `dim_career_entry`. Matthew approves its wording first. When a job ends, set
+`end_date`.
 
 Longer writing about a project goes in `dim_application_document` as Markdown. The chat quotes it
 to anyone, so never put anything there from a private repository without Matthew's say-so.

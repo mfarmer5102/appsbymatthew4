@@ -68,7 +68,7 @@ const Home = () => {
           <li>
             <h3>Build it end to end</h3>
             <p>
-              I’ve been building full apps since 2020, before AI could write them for me. I know how
+              I’ve been building software professionally since 2019, before AI could write it for me. I know how
               the pipeline, database, API and interface work because I’ve built each of them myself.
             </p>
           </li>

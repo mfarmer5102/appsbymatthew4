@@ -27,6 +27,7 @@ const DIMENSIONS = [
     {table: 'dim_skill', key: 'skill_key', soft_delete: true},
     {table: 'dim_skill_type', key: 'skill_type_key', soft_delete: true},
     {table: 'dim_support_status', key: 'support_status_key', soft_delete: true},
+    {table: 'dim_career_entry', key: 'career_entry_key', soft_delete: true},
 ];
 
 const SEARCH_INDEX = ['dim_application_document', 'dim_application_passage', 'search_index_queue'];
