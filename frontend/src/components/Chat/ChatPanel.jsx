@@ -1,154 +1,152 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { IoSend, IoClose } from 'react-icons/io5';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FaPaperPlane, FaXmark } from 'react-icons/fa6';
 import ChatMessage from './ChatMessage';
-import ChatLoadingIndicator from './ChatLoadingIndicator';
 import { chatAPI } from '../../config/api';
+import { usePortfolio, useSite } from '../../context/contexts';
+import { MAX_QUESTION_LENGTH, SUGGESTED_QUESTIONS } from '../../lib/chat';
+import spriteImage from '../../assets/sprite.png';
 import './ChatPanel.css';
 
-const ChatPanel = ({ isOpen, onClose }) => {
+const newSessionId = () => `session_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+
+const ChatPanel = () => {
+  const { chat, openChat, closeChat, takeQuestion } = useSite();
+  const { projects } = usePortfolio();
   const [messages, setMessages] = useState([]);
-  const [inputMessage, setInputMessage] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [sessionId, setSessionId] = useState(null);
-  const [error, setError] = useState(null);
-  const messagesEndRef = useRef(null);
+  const [draft, setDraft] = useState('');
+  const [isWaiting, setIsWaiting] = useState(false);
+  const [sessionId] = useState(newSessionId);
+  const logRef = useRef(null);
+  const inputRef = useRef(null);
+  const launcherRef = useRef(null);
+  const isWaitingRef = useRef(false);
 
-  // Auto-scroll to bottom when messages change
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages, isLoading]);
+  const ask = useCallback(async (text, { isRetry = false } = {}) => {
+    const question = text.trim();
+    if (!question || isWaitingRef.current) return;
+    isWaitingRef.current = true;
+    setIsWaiting(true);
+    // A retry replaces the failed answer rather than asking the question twice on screen.
+    setMessages((prev) => (isRetry ? prev.slice(0, -1) : [...prev, { role: 'user', content: question }]));
 
-  // Generate session ID on mount
-  useEffect(() => {
-    if (!sessionId) {
-      const newSessionId = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      setSessionId(newSessionId);
-
-      // Add welcome message
-      setMessages([{
+    let reply;
+    try {
+      const data = await chatAPI.sendMessage({ message: question, session_id: sessionId });
+      if (data.error) throw new Error(data.message);
+      reply = { role: 'assistant', content: data.message, sources: data.sources };
+    } catch (error) {
+      console.error('Chat failed:', error);
+      reply = {
         role: 'assistant',
-        content: "Hi! I'm here to help you learn about Matthew's projects and skills. Ask me anything!",
-        timestamp: new Date(),
-      }]);
+        content: error.response?.status === 429
+          ? 'That was a lot of questions at once. Wait a minute, then try again.'
+          : 'I could not get an answer just now.',
+        retry: () => ask(question, { isRetry: true }),
+      };
     }
+    setMessages((prev) => [...prev, reply]);
+    setIsWaiting(false);
+    isWaitingRef.current = false;
   }, [sessionId]);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  // A question handed over from another part of the page.
+  useEffect(() => {
+    if (!chat.question) return;
+    ask(chat.question);
+    takeQuestion();
+  }, [chat.question, ask, takeQuestion]);
+
+  useEffect(() => {
+    if (chat.isOpen) inputRef.current?.focus({ preventScroll: true });
+  }, [chat.isOpen]);
+
+  useEffect(() => {
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [messages, isWaiting, chat.isOpen]);
+
+  const close = () => {
+    closeChat();
+    requestAnimationFrame(() => launcherRef.current?.focus({ preventScroll: true }));
   };
 
-  const sendMessage = async () => {
-    // Validate input
-    if (!inputMessage.trim() || isLoading) {
-      return;
-    }
-
-    const userMessage = inputMessage.trim();
-
-    // Add user message to chat
-    const newUserMessage = {
-      role: 'user',
-      content: userMessage,
-      timestamp: new Date(),
-    };
-
-    setMessages(prev => [...prev, newUserMessage]);
-    setInputMessage('');
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      // Call API
-      const response = await chatAPI.sendMessage({
-        message: userMessage,
-        session_id: sessionId
-      });
-
-      // Add assistant response
-      const assistantMessage = {
-        role: 'assistant',
-        content: response.data.message,
-        timestamp: new Date(),
-        sources: response.data.sources || []
-      };
-
-      setMessages(prev => [...prev, assistantMessage]);
-
-      // Update session ID if provided
-      if (response.data.session_id) {
-        setSessionId(response.data.session_id);
-      }
-
-    } catch (err) {
-      console.error('Chat error:', err);
-      setError('Sorry, I encountered an error. Please try again.');
-
-      // Add error message to chat
-      const errorMessage = {
-        role: 'assistant',
-        content: 'Sorry, I encountered an error. Please try again.',
-        timestamp: new Date(),
-        error: true
-      };
-
-      setMessages(prev => [...prev, errorMessage]);
-    } finally {
-      setIsLoading(false);
-    }
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    if (isWaiting || !draft.trim()) return;
+    ask(draft);
+    setDraft('');
   };
 
-  const handleKeyPress = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage();
-    }
-  };
+  if (!chat.isOpen) {
+    return (
+      <button ref={launcherRef} type="button" className="chat-launcher" onClick={() => openChat()}>
+        <span>Ask me</span>
+        <img src={spriteImage} alt="" width="94" height="69" />
+      </button>
+    );
+  }
 
   return (
-    <div className={`chat-panel ${isOpen ? 'open' : ''}`}>
-      <div className="chat-header">
-        <h3>Ask Me Anything</h3>
-        <button className="chat-close" onClick={onClose} aria-label="Close chat">
-          <IoClose size={24} />
+    <section
+      className="chat-panel"
+      aria-label="Ask about Matthew's work"
+      onKeyDown={(event) => { if (event.key === 'Escape') close(); }}
+    >
+      <header>
+        <img src={spriteImage} alt="" width="68" height="50" />
+        <h2>Ask about my work</h2>
+        <button type="button" className="icon-button" onClick={close} aria-label="Close chat">
+          <FaXmark aria-hidden="true" />
         </button>
-      </div>
+      </header>
 
-      <div className="chat-messages">
-        {messages.map((msg, idx) => (
-          <ChatMessage key={idx} message={msg} />
-        ))}
-
-        {isLoading && <ChatLoadingIndicator />}
-
-        {error && (
-          <div className="chat-error">
-            {error}
+      <div className="chat-log" ref={logRef} role="log" tabIndex={0} aria-label="Conversation">
+        <div className="chat-message from-assistant">
+          <p>
+            Hi, I&rsquo;m an AI assistant that knows Matthew&rsquo;s projects. I answer each
+            question on its own, so give me the full picture every time.
+          </p>
+        </div>
+        {messages.length === 0 && (
+          <div className="chat-suggestions">
+            {SUGGESTED_QUESTIONS.map((question) => (
+              <button key={question} type="button" className="btn btn-small" onClick={() => ask(question)}>
+                {question}
+              </button>
+            ))}
           </div>
         )}
-
-        <div ref={messagesEndRef} />
+        {messages.map((message, i) => (
+          <ChatMessage
+            key={i}
+            message={message}
+            projects={projects}
+            onNavigate={() => { if (window.innerWidth <= 760) closeChat(); }}
+          />
+        ))}
+        {isWaiting && (
+          <div className="chat-message from-assistant chat-waiting" role="status">
+            <span className="sr-only">Thinking</span><i /><i /><i />
+          </div>
+        )}
       </div>
 
-      <div className="chat-input">
+      <form onSubmit={handleSubmit}>
         <input
+          ref={inputRef}
           type="text"
-          value={inputMessage}
-          onChange={(e) => setInputMessage(e.target.value)}
-          onKeyPress={handleKeyPress}
-          placeholder="Ask about projects, skills..."
-          disabled={isLoading}
-          aria-label="Chat message input"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder="Ask about a project or skill"
+          aria-label="Your question"
+          maxLength={MAX_QUESTION_LENGTH}
+          autoComplete="off"
         />
-        <button
-          onClick={sendMessage}
-          disabled={!inputMessage.trim() || isLoading}
-          className="send-button"
-          aria-label="Send message"
-        >
-          <IoSend size={20} />
+        <button type="submit" className="btn btn-primary" disabled={!draft.trim() || isWaiting} aria-label="Send">
+          <FaPaperPlane aria-hidden="true" />
         </button>
-      </div>
-    </div>
+      </form>
+    </section>
   );
 };
 

@@ -1,189 +1,74 @@
-import { useState, useEffect } from 'react';
-import { applicationsAPI } from '../config/api';
-import { getApplicationImageUrl } from '../config/images';
-import SkeletonGrid from '../components/Common/SkeletonGrid';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import World from '../components/World/World';
+import LoadState from '../components/Layout/LoadState';
+import { LiveLink, Status } from '../components/Projects/ProjectMeta';
+import { usePageTitle, usePortfolio, useSite } from '../context/contexts';
+import { byDate, formatDate, yearOf } from '../lib/projects';
+import { SUGGESTED_QUESTIONS } from '../lib/chat';
+import spriteImage from '../assets/sprite.png';
 import './Home.css';
 
 const Home = () => {
-  const [applications, setApplications] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  usePageTitle('');
+  const { projects, status } = usePortfolio();
+  const { openChat } = useSite();
+  const [chosen, setChosen] = useState(null);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  const timeline = useMemo(() => [...projects].sort(byDate), [projects]);
 
-  useEffect(() => {
-    // Add home-page class to body to prevent scrolling
-    document.body.classList.add('home-page');
-    
-    // Cleanup: remove the class when component unmounts
-    return () => {
-      document.body.classList.remove('home-page');
-    };
-  }, []);
-
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      // The applications response now carries its support status name, so there is no
-      // second request to resolve it from a key.
-      const appsRes = await applicationsAPI.getAll();
-
-      setApplications(appsRes.data.data || []);
-    } catch (err) {
-      setError('Failed to fetch data');
-      console.error('Error fetching data:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const nextSlide = () => {
-    setCurrentIndex((prevIndex) => 
-      prevIndex === applications.length - 1 ? 0 : prevIndex + 1
-    );
-  };
-
-  const prevSlide = () => {
-    setCurrentIndex((prevIndex) => 
-      prevIndex === 0 ? applications.length - 1 : prevIndex - 1
-    );
-  };
-
-  const goToSlide = (index) => {
-    setCurrentIndex(index);
-  };
-
-  if (loading) {
-    return (
-      <div className="home">
-        <div className="home-header">
-          <h1>Welcome to My Portfolio</h1>
-        </div>
-        <SkeletonGrid type="application" count={3} />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="home">
-        <div className="home-header">
-          <h1>Welcome to My Portfolio</h1>
-        </div>
-        <div className="error-message">
-          {error}
-          <button onClick={() => setError(null)}>×</button>
-        </div>
-      </div>
-    );
-  }
-
-  if (applications.length === 0) {
-    return (
-      <div className="home">
-        <div className="home-header">
-          <h1>Welcome to My Portfolio</h1>
-        </div>
-        <div className="empty-state">
-          <p>No applications to display yet.</p>
-        </div>
-      </div>
-    );
-  }
+  // Open on the newest project, at the right-hand end of the timeline.
+  const index = Math.min(chosen ?? timeline.length - 1, timeline.length - 1);
+  const project = timeline[index];
 
   return (
-    <div className="home">
-      <div className="home-header">
-        <h1>Welcome to My Portfolio</h1>
-        <p className="home-subtitle">Explore my featured applications</p>
-      </div>
+    <>
+      <World projects={timeline} index={Math.max(index, 0)} onChange={setChosen}>
+        <h1>I’m Matthew. I build web apps, front to back.</h1>
+        <p>
+          {project
+            ? `Here are ${timeline.length} of them, going back to ${yearOf(timeline[0])}. Pick a stop and I’ll run you there.`
+            : 'Pick a stop and I’ll run you there.'}
+        </p>
+      </World>
 
-      <div className="carousel-container">
-        <div className="carousel-wrapper">
-          <button className="carousel-btn prev-btn" onClick={prevSlide}>
-            <span className="material-icons">chevron_left</span>
-          </button>
-          
-          <div className="carousel">
-            <div className="carousel-track">
-              {applications.map((app, index) => {
-                const isActive = index === currentIndex;
-                const isPrev = index === currentIndex - 1;
-                const isNext = index === currentIndex + 1;
-                const isPrevPrev = index === currentIndex - 2;
-                const isNextNext = index === currentIndex + 2;
-                
-                // Handle circular navigation
-                const prevIndex = currentIndex === 0 ? applications.length - 1 : currentIndex - 1;
-                const nextIndex = currentIndex === applications.length - 1 ? 0 : currentIndex + 1;
-                const prevPrevIndex = currentIndex <= 1 ? applications.length - 2 + currentIndex : currentIndex - 2;
-                const nextNextIndex = currentIndex >= applications.length - 2 ? currentIndex - applications.length + 2 : currentIndex + 2;
-                
-                const isVisible = isActive || 
-                  index === prevIndex || 
-                  index === nextIndex || 
-                  index === prevPrevIndex || 
-                  index === nextNextIndex;
-                
-                if (!isVisible) return null;
-                
-                let position = 'hidden';
-                if (isActive) position = 'active';
-                else if (index === prevIndex) position = 'prev';
-                else if (index === nextIndex) position = 'next';
-                else if (index === prevPrevIndex) position = 'prev-prev';
-                else if (index === nextNextIndex) position = 'next-next';
-                
-                return (
-                  <div
-                    key={app.application_key}
-                    className={`carousel-item ${position}`}
-                  >
-                    <div className="app-card">
-                      <div className="app-cover">
-                        <img
-                          src={getApplicationImageUrl(app.image_filename)}
-                          alt={app.title || 'Application'}
-                          onError={(e) => {
-                            e.target.src = 'https://via.placeholder.com/300x300?text=No+Image';
-                          }}
-                        />
-                        <div className="app-overlay">
-                          <div className="app-title">{app.title || 'Untitled Application'}</div>
-                          <div className="app-status">{app.support_status || 'N/A'}</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+      {!project && status !== 'ready' && <LoadState />}
+
+      {project && (
+        <section className="wrap spotlight" aria-live="polite">
+          <div>
+            <h2>{project.title}</h2>
+            <p className="meta">
+              <span>{formatDate(project.publish_date)}</span>
+              <Status name={project.support_status} />
+            </p>
+          </div>
+          <div>
+            <p>{project.description}</p>
+            <div className="actions">
+              <LiveLink project={project} />
+              <Link className="btn" to={`/applications/${project.application_key}`}>See how it’s built</Link>
+              <Link to="/applications">All projects</Link>
             </div>
           </div>
-          
-          <button className="carousel-btn next-btn" onClick={nextSlide}>
-            <span className="material-icons">chevron_right</span>
-          </button>
-        </div>
-        
-        <div className="carousel-info">
-          <div className="current-app-name">
-            {applications[currentIndex]?.title || 'Untitled Application'}
-          </div>
-          <div className="carousel-indicators">
-            {applications.map((_, index) => (
-              <button
-                key={index}
-                className={`indicator ${index === currentIndex ? 'active' : ''}`}
-                onClick={() => goToSlide(index)}
-              />
-            ))}
+        </section>
+      )}
+
+      <section className="ask">
+        <div className="wrap">
+          <img src={spriteImage} alt="" width="376" height="276" />
+          <div>
+            <h2>Rather just ask?</h2>
+            <p>My AI assistant has read up on every project here.</p>
+            <div className="actions">
+              {SUGGESTED_QUESTIONS.map((question) => (
+                <button key={question} type="button" className="btn" onClick={() => openChat(question)}>{question}</button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+      </section>
+    </>
   );
 };
 

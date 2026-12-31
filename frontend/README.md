@@ -7,12 +7,12 @@ A React + Vite application for displaying portfolio applications, skills, and re
 The application uses environment variables to configure the API endpoint:
 
 ### Development
-- Default API URL: `http://localhost:5011/api`
+- Default API URL: `http://localhost:2021/api`
 - No environment file needed for development
 
 ### Production
-- Production API URL: `https://r2ccrdqgnu.us-east-1.awsapprunner.com/api`
-- Copy `.env.example` to `.env.production` and uncomment the production URL
+- Production API URL: `https://www.appsbymatthew.com/api`
+- Set in `.env.production`, which is committed
 
 ### Environment Variables
 - `VITE_API_BASE_URL` - The base URL for the API backend

@@ -1,230 +1,91 @@
-.layout {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
+.skip-link { position: absolute; left: 16px; top: -80px; z-index: 40; padding: 10px 16px; background: #fff; color: #16213a; }
+.skip-link:focus { top: 12px; }
+main:focus { outline: none; }
 
-.layout-content {
-  display: flex;
-  flex: 1;
+.site-header {
   position: relative;
-}
-
-.main-content {
-  flex: 1;
-  padding: 2rem;
-  padding-top: calc(1rem + 80px);
-  padding-bottom: calc(2rem + 32px);
-  min-height: calc(100vh - 80px);
-  transition: margin-left 0.3s ease-in-out;
-  margin-top: 0;
-  margin-left: 280px;
-}
-
-.main-content.mobile {
-  padding: 1rem;
-  padding-top: calc(1rem + 80px);
-  padding-bottom: calc(1rem + 80px);
-  min-height: calc(100vh - 140px);
-  margin-left: 0;
-  margin-top: 0;
-}
-
-/* Mobile sidebar overlay */
-.sidebar-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  z-index: 998;
-}
-
-.mobile-sidebar {
-  display: none;
-}
-
-.mobile-sidebar.open {
-  left: 0;
-}
-
-@media (max-width: 768px) {
-  .main-content {
-    padding: 1rem;
-    padding-top: calc(1rem + 80px);
-    padding-bottom: calc(1rem + 80px);
-    margin-left: 0;
-    margin-top: 0;
-  }
-}
-
-/* Decorative sprite image - clickable for chat */
-.sprite-decoration {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  z-index: 500;
-  pointer-events: auto;
-  cursor: pointer;
-  opacity: 1;
-  transition: all 0.3s ease;
+  z-index: 5;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
+  gap: 10px 36px;
+  height: var(--header);
+  padding-inline: max(20px, calc(50% - 600px));
+  color: var(--sky-ink);
 }
+.wordmark { display: flex; align-items: center; gap: 10px; color: inherit; font: 1.9rem/1 var(--display); text-decoration: none; }
+.site-header nav { display: flex; gap: 6px; }
+.site-header nav a, .admin-bar a { padding: 9px 12px; color: inherit; font-weight: 600; text-decoration: none; }
+.site-header nav a:hover, .admin-bar a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.site-header nav a.active, .admin-bar a.active { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.site-controls { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.admin-switch { min-height: 36px; padding: 0 12px; font-weight: 600; border: 3px solid currentColor; }
+.admin-switch[aria-pressed='true'] { background: var(--sky-ink); border-color: var(--sky-ink); color: var(--sky); }
 
-.sprite-decoration img {
-  width: 80px;
-  height: 80px;
-  object-fit: contain;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+.admin-bar {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  padding: 2px max(8px, calc(50% - 612px));
+  background: #16213a;
+  color: #fff;
 }
+.admin-bar .text-button { color: #fff; }
+/* The sky runs up behind the header; with the admin bar between them it starts below. */
+.admin-bar + main > .world, .admin-bar + main > .page-head { margin-top: 0; padding-top: 0; }
+.site-header:has(+ .admin-bar) { background: var(--sky); }
 
-.sprite-decoration:hover {
-  opacity: 0.95;
-  transform: scale(1.1);
-}
-
-.sprite-decoration:active {
-  transform: scale(0.95);
-}
-
-.sprite-decoration .sprite-img {
-  animation: rock 3s ease-in-out infinite;
-  transform-origin: bottom center;
-  will-change: transform;
-}
-
-@keyframes rock {
-  0% {
-    transform: rotate(0deg);
-  }
-  25% {
-    transform: rotate(8deg);
-  }
-  50% {
-    transform: rotate(0deg);
-  }
-  75% {
-    transform: rotate(-8deg);
-  }
-  100% {
-    transform: rotate(0deg);
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@media (max-width: 768px) {
-  .sprite-decoration {
-    bottom: 66px;
-  }
-}
-
-.bg-decoration {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
+.page-head {
+  position: relative;
   overflow: hidden;
-  pointer-events: none;
+  margin-top: calc(-1 * var(--header));
+  padding-top: var(--header);
+  background: var(--sky);
+  color: var(--sky-ink);
 }
-
-.bg-blob {
+.page-head .wrap {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 150px;
+  padding-block: 28px 30px;
+}
+.page-head h1 { font-size: clamp(2.9rem, 6vw, 4.4rem); overflow-wrap: anywhere; }
+.page-head p { margin-top: 10px; font-size: 1.1rem; }
+.page-head .meta, .page-head .status { color: inherit; }
+.page-head-clouds {
   position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.3;
-  will-change: transform;
+  inset: 72px 0 auto 45%;
+  height: 210px;
+  background: var(--img-clouds) 0 0 / auto 210px;
+  image-rendering: pixelated;
 }
+.page-head-ground { position: relative; height: 33px; background: var(--img-ground) 0 0 / auto 120px; image-rendering: pixelated; }
 
-.bg-blob-1 {
-  width: 420px;
-  height: 420px;
-  top: -120px;
-  left: -100px;
-  background: #3b82f6;
-  animation: blobDrift1 26s ease-in-out infinite;
+.site-footer { margin-top: 40px; }
+.footer-hills { height: 240px; margin-bottom: -18px; background: var(--img-near) 50% 0 / auto 100%; image-rendering: pixelated; }
+.footer-soil { position: relative; min-height: 120px; background: linear-gradient(transparent 36px, var(--soil) 36px), var(--img-ground) 0 0 / auto 120px repeat-x; image-rendering: pixelated; color: #fff; }
+.footer-soil .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 32px; padding-block: 40px 26px; padding-right: 130px; }
+.footer-soil nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.footer-soil a, .footer-soil button { padding-block: 8px; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+
+@media (max-width: 760px) {
+  .site-header { gap: 4px; padding-inline: 14px; }
+  .wordmark { margin-right: auto; }
+  .wordmark img { width: 38px; height: 38px; }
+  .wordmark span { font-size: 1.45rem; line-height: .85; max-width: 4.5em; }
+  .site-header nav { gap: 0; }
+  .site-header nav a { padding: 10px 8px; }
+  .site-controls { margin: 0; gap: 6px; }
+  .page-head-clouds { left: 45%; }
+  .footer-soil .wrap { padding-bottom: 60px; }
 }
-
-.bg-blob-2 {
-  width: 360px;
-  height: 360px;
-  top: 40%;
-  right: -120px;
-  background: #8b5cf6;
-  animation: blobDrift2 32s ease-in-out infinite;
-}
-
-.bg-blob-3 {
-  width: 320px;
-  height: 320px;
-  bottom: -100px;
-  left: 30%;
-  background: #10b981;
-  animation: blobDrift3 28s ease-in-out infinite;
-}
-
-@keyframes blobDrift1 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(80px, 60px) scale(1.1); }
-}
-
-@keyframes blobDrift2 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(-60px, 40px) scale(1.15); }
-}
-
-@keyframes blobDrift3 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(50px, -50px) scale(1.05); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bg-blob {
-    animation: none;
-  }
-}
-
-.dust-particle {
-  position: absolute;
-  bottom: -10px;
-  border-radius: 50%;
-  background: var(--color-text-muted);
-  opacity: 0;
-  animation-name: dustRise;
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
-}
-
-@keyframes dustRise {
-  0% {
-    transform: translate(0, 0);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.35;
-  }
-  50% {
-    transform: translate(20px, -50vh);
-  }
-  90% {
-    opacity: 0.2;
-  }
-  100% {
-    transform: translate(-15px, -100vh);
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dust-particle {
-    display: none;
-  }
+@media (max-width: 480px) {
+  /* The admin switch needs the room, and the logo still says where Home is. */
+  .site-header:has(.admin-switch) .wordmark span { display: none; }
 }
