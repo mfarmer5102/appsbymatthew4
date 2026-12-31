@@ -14,11 +14,10 @@ const Skills = () => {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null);
 
-  const counts = useMemo(() => countProjectsBySkill(projects), [projects]);
+  const used = useMemo(() => countProjectsBySkill(projects), [projects]);
   const query = search.trim().toLowerCase();
   const groups = groupSkills(
     skills.filter((skill) => `${skill.skill} ${skill.skill_type}`.toLowerCase().includes(query)),
-    counts,
   );
 
   return (
@@ -29,7 +28,7 @@ const Skills = () => {
           <button type="button" className="btn btn-primary" onClick={() => setEditing({})}>Add skill</button>
         )}
       >
-        <p>Each block is a project on this site that uses it.</p>
+        <p>Linked skills lead to the projects that use them.</p>
       </PageHead>
       <div className="wrap page">
         {status !== 'ready' ? <LoadState /> : (
@@ -45,7 +44,7 @@ const Skills = () => {
                     <h2>{group.type}</h2>
                     <ul>
                       {group.skills.map((skill) => (
-                        <SkillRow key={skill.skill_key} skill={skill} onEdit={isAdminMode ? setEditing : undefined} />
+                        <SkillRow key={skill.skill_key} skill={skill} isUsed={used.has(skill.skill)} onEdit={isAdminMode ? setEditing : undefined} />
                       ))}
                     </ul>
                   </section>

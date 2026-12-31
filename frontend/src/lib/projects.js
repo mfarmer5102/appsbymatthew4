@@ -108,18 +108,18 @@ const typeRank = (type) => {
   return index === -1 ? TYPE_ORDER.length : index;
 };
 
-/** Skills grouped by type, each group sorted by how many projects use the skill. */
-export const groupSkills = (skills, counts = new Map()) => {
+/** Skills grouped by type, A to Z within each. */
+export const groupSkills = (skills) => {
   const groups = new Map();
   for (const skill of skills) {
     const type = skill.skill_type || 'Other';
     if (!groups.has(type)) groups.set(type, []);
-    groups.get(type).push({ ...skill, count: counts.get(skill.skill) ?? 0 });
+    groups.get(type).push(skill);
   }
   return [...groups]
     .map(([type, items]) => ({
       type,
-      skills: items.sort((a, b) => b.count - a.count || a.skill.localeCompare(b.skill)),
+      skills: items.sort((a, b) => a.skill.localeCompare(b.skill)),
     }))
     .sort((a, b) => typeRank(a.type) - typeRank(b.type) || a.type.localeCompare(b.type));
 };

@@ -39,16 +39,20 @@ test('repositories are named from their URL', () => {
   assert.deepEqual(describeRepository('https://bitbucket.org/me/thing/src/master/'), { host: 'bitbucket.org', name: 'thing' });
 });
 
-test('skills group in stack order, most used first', () => {
+test('skills group in stack order, A to Z within a type', () => {
   const skills = [
     { skill: 'Git', skill_type: 'Other' },
     { skill: 'Vue', skill_type: 'Front End Framework' },
     { skill: 'React', skill_type: 'Front End Framework' },
     { skill: 'Quux', skill_type: 'Brand New Type' },
   ];
-  const groups = groupSkills(skills, countProjectsBySkill(projects));
+  const groups = groupSkills(skills);
   assert.deepEqual(groups.map((group) => group.type), ['Front End Framework', 'Brand New Type', 'Other']);
-  assert.deepEqual(groups[0].skills.map(({ skill, count }) => [skill, count]), [['React', 2], ['Vue', 0]]);
+  assert.deepEqual(groups[0].skills.map(({ skill }) => skill), ['React', 'Vue']);
+});
+
+test('projects are counted per skill', () => {
+  assert.deepEqual([...countProjectsBySkill(projects)], [['React', 2], ['Node', 1]]);
 });
 
 test('chat Markdown becomes blocks', () => {
