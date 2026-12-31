@@ -77,7 +77,8 @@ jobs:
         # Build a docker container and
         # push it to ECR so that it can
         # be deployed to ECS.
-        docker build --build-arg GH_TOKEN=${{ secrets.GH_TOKEN }} -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG -f backend/dockerfiles/DockerfileLambda .
+        # Without --provenance=false the push is an image index, which Lambda rejects.
+        docker build --provenance=false --build-arg GH_TOKEN=${{ secrets.GH_TOKEN }} -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG -f backend/dockerfiles/DockerfileLambda .
         docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
         echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
 
