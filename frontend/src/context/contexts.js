@@ -11,6 +11,6 @@ export const usePortfolio = () => useContext(PortfolioContext);
 
 export const usePageTitle = (title) => {
   useEffect(() => {
-    document.title = title ? `${title} | Apps by Matthew` : 'Apps by Matthew';
+    document.title = title ? `${title} | Apps by Matthew` : 'Matthew, data engineer | Apps by Matthew';
   }, [title]);
 };

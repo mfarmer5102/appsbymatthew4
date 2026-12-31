@@ -87,19 +87,15 @@ export const countProjectsBySkill = (projects) => {
   return counts;
 };
 
-// The order a developer would describe a stack in. Types added later follow, A to Z.
+// What a recruiter for data work looks for comes first. Types added later follow, A to Z.
 const TYPE_ORDER = [
-  'Language',
-  'Front End Framework',
-  'Back End Framework',
-  'Database',
-  'Cloud Technology',
-  'Deployment Technology',
-  'AI',
-  'Data Science and Machine Learning',
-  'Library',
-  'ORM',
-  'Operating System',
+  'Data Engineering',
+  'Databases',
+  'AI and Machine Learning',
+  'Languages',
+  'Cloud and Deployment',
+  'Back End',
+  'Front End',
   'Other',
 ];
 const typeRank = (type) => {

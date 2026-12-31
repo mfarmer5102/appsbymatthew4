@@ -4,7 +4,7 @@ import World from '../components/World/World';
 import LoadState from '../components/Layout/LoadState';
 import { LiveLink, Status } from '../components/Projects/ProjectMeta';
 import { usePageTitle, usePortfolio, useSite } from '../context/contexts';
-import { byDate, formatDate, yearOf } from '../lib/projects';
+import { byDate, formatDate } from '../lib/projects';
 import { SUGGESTED_QUESTIONS } from '../lib/chat';
 import spriteImage from '../assets/sprite.png';
 import './Home.css';
@@ -24,11 +24,11 @@ const Home = () => {
   return (
     <>
       <World projects={timeline} index={Math.max(index, 0)} onChange={setChosen}>
-        <h1>I’m Matthew. I build web apps, front to back.</h1>
+        <h1>I’m Matthew, a data engineer who builds with AI.</h1>
         <p>
-          {project
-            ? `Here are ${timeline.length} of them, going back to ${yearOf(timeline[0])}. Pick a stop and I’ll run you there.`
-            : 'Pick a stop and I’ll run you there.'}
+          I’ve worked on data jobs that pull and transform hundreds of millions of records. On my own
+          time I build the whole thing: the pipeline, the app and the AI on top. Pick a stop and I’ll
+          run you there.
         </p>
       </World>
 
@@ -53,6 +53,33 @@ const Home = () => {
           </div>
         </section>
       )}
+
+      <section className="wrap what-i-do">
+        <h2>What I do</h2>
+        <ul>
+          <li>
+            <h3>Move data at scale</h3>
+            <p>
+              In my career I’ve used Spark, MongoDB and SQL Server, on jobs that reach hundreds of
+              millions of records. I’ve scheduled data jobs as DAGs with Argo Workflows.
+            </p>
+          </li>
+          <li>
+            <h3>Put AI to work</h3>
+            <p>
+              I build it into my products, like the assistant on this site that searches my projects
+              to answer you. I also code with it.
+            </p>
+          </li>
+          <li>
+            <h3>Finish the job</h3>
+            <p>
+              I’ve been building full apps since 2020, so I think about who uses the data after the
+              pipeline ends.
+            </p>
+          </li>
+        </ul>
+      </section>
 
       <section className="ask">
         <div className="wrap">

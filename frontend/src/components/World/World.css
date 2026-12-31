@@ -207,7 +207,6 @@
   }
   /* No room for clouds that would not sit behind the words. */
   .world-clouds { display: none; }
-  .world-orb { top: 182px; }
   .world-ground { background-size: auto 80px; background-color: var(--soil); }
   .world-intro { padding-block: 20px 16px; }
   .world-intro h1 { max-width: 8em; }

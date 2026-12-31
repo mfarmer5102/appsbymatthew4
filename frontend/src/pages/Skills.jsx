@@ -28,7 +28,7 @@ const Skills = () => {
           <button type="button" className="btn btn-primary" onClick={() => setEditing({})}>Add skill</button>
         )}
       >
-        <p>Linked skills lead to the projects that use them.</p>
+        <p>The tools I use to move data, build with AI and ship apps. Linked skills lead to the projects that use them.</p>
       </PageHead>
       <div className="wrap page">
         {status !== 'ready' ? <LoadState /> : (
