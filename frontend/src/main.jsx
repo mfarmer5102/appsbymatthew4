@@ -8,7 +8,7 @@ import App from './App.jsx'
 
 // A deployed page arrives already drawn, with the data it was drawn from (scripts/prerender.js).
 // React draws it again from that data and swaps it in whole, rather than hydrating, so the
-// first render is free to depend on the visitor's theme, admin mode or filters.
+// first render is free to depend on the visitor's theme or filters.
 const savedData = document.getElementById('saved-portfolio')
 const saved = savedData ? JSON.parse(savedData.textContent) : null
 

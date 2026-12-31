@@ -29,14 +29,13 @@ Errors: data functions throw `new Error(error_config.select_error('key'))`; Expr
 
 React application using:
 - **React Router** for navigation between pages 
-- **React Hook Form** for form management in modals
-- **Axios** for API communication with automatic Authorization header injection
+- **Axios** for API communication
 - **Vite** for build tooling
 
 The site is a pixel art world built from the runner in `src/assets/logo.png`:
-- `App.jsx` nests `SiteProvider` (theme, admin mode, chat panel) and `PortfolioProvider`
+- `App.jsx` nests `SiteProvider` (theme, chat panel) and `PortfolioProvider`
   (projects and skills, fetched once and shared by every page). Read them with `useSite()`
-  and `usePortfolio()` from `src/context/contexts.js`; call `refresh()` after a write.
+  and `usePortfolio()` from `src/context/contexts.js`.
 - `components/World/World.jsx` is the home page's side-scrolling timeline. All positions
   are CSS driven by `--at` and `--count`, so nothing is measured in JavaScript.
 - `src/lib/` holds the pure logic (filtering, grouping, chat Markdown), tested by `npm test`.
@@ -45,11 +44,10 @@ The site is a pixel art world built from the runner in `src/assets/logo.png`:
   keyed by project title.
 - `src/lib/seo.js` holds each page's title, description, preview tags and structured data,
   plus the sitemap. Pages set theirs with `usePageMeta()`; a new page needs an entry there.
-- `components/Admin/RecordForm.jsx` is the shared frame for every admin form.
 - Colours, type and the pixel border are tokens at the top of `src/index.css`.
 
 **Pages:** `/`, `/applications` (filters live in the query string, e.g. `?skill=React`),
-`/applications/:key`, `/skills`, and, in admin mode only, `/skill-types` and `/support-status`.
+`/applications/:key` and `/skills`.
 
 **Saved pages.** `npm run prerender` (after `npm run build`) draws every public page to HTML
 from the live API, for search engines and previews that do not run JavaScript. The first
@@ -253,7 +251,7 @@ Write operations (POST, PUT, DELETE) require an `authorization` header matching 
 
 Rate limits (`express-rate-limit`, per client IP per minute, in memory per Lambda environment): 300 across `/api`, 10 for `/api/chat`.
 
-Admin mode in the frontend needs the code stored in localStorage as `APPSBYMATTHEW_ADMIN_CODE`. On load `SiteProvider.jsx` sends it to `POST /api/admin/verify`, and the Admin switch, forms and admin pages stay hidden unless the server accepts it; visitors with no code make no such request. The Axios instance in `src/config/api.js` automatically injects the stored key as the `Authorization` header on every request when present.
+The frontend is read-only: it has no admin mode, never sends the admin code, and calls no write route. Content changes go through the protected API routes or straight to the database.
 
 ### Dual Runtime Support
 
@@ -295,8 +293,8 @@ coverage), run `npm run check-db`.
 ## Deployment Notes
 
 - **Frontend**: Deployed to AWS S3 via GitHub Actions; served at `https://www.appsbymatthew.com`.
-  After an admin edit, run the workflow by hand to refresh the saved pages (visitors see the
-  edit right away either way). Pages other than home are uploaded with no extension (`applications/40`), because CloudFront serves an exact key before
+  After a content change, run the workflow by hand to refresh the saved pages (visitors see the
+  change right away either way). Pages other than home are uploaded with no extension (`applications/40`), because CloudFront serves an exact key before
   falling back to `index.html`. Unknown addresses still answer 200 with `index.html`.
 - **Backend**: Deployed to AWS App Runner at `https://r2ccrdqgnu.us-east-1.awsapprunner.com/api`; also packaged as an AWS Lambda function
 - SAM build artifacts are in `backend/.aws-sam/build/`

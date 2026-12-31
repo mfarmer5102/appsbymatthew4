@@ -15,7 +15,6 @@
 .project-card-link:hover h2 { color: var(--link); }
 .project-card h2 { margin-top: 18px; font-size: 1.95rem; }
 .project-card .clamp { margin-top: 10px; }
-.project-card .btn { margin: 16px 0 3px 3px; }
 .clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 
 .project-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); gap: 32px 52px; align-items: start; }

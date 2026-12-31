@@ -9,7 +9,7 @@ on:
     paths:
       - 'frontend/**'
       - '.github/**'
-  # Pages are saved with the projects and skills in them. After an admin edit, use
+  # Pages are saved with the projects and skills in them. After a content change, use
   # "Run workflow" on the Actions tab to refresh the saved copies.
   workflow_dispatch:
 
