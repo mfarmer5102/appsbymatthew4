@@ -1,5 +1,6 @@
 import {openai_config} from '../configuration/openai.js';
 import {vector_search_helper} from '../configuration/vector_search.js';
+import {refresh_outdated_embeddings} from './application_embeddings.js';
 import {log_chat_turn} from './chat_log.js';
 import {randomBytes} from 'crypto';
 
@@ -98,10 +99,16 @@ export const do_send_message = async ({body = {}, client = {}} = {}) => {
         // current turn plus whatever vector search surfaces.
         const conversation = [{role: 'user', content: user_message}];
 
+        // Projects are edited directly in the database, so catch the index up before
+        // searching it. Alongside the message's own embedding, it usually adds no wait.
+        const refreshed = refresh_outdated_embeddings();
+
         // Generate embedding for the user's message
         const embedding_started_at = Date.now();
         const embedding = await openai_config.generateEmbedding(user_message);
         metrics.embedding_ms = Date.now() - embedding_started_at;
+
+        await refreshed;
 
         // Perform vector search
         const search_started_at = Date.now();

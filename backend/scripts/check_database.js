@@ -187,7 +187,7 @@ async function check_embeddings() {
         record(
             WARN,
             'Embedding coverage incomplete',
-            `${embedded_applications}/${live_applications} for ${EMBEDDING_MODEL_VERSION} — run: npm run vectorize-existing-apps`,
+            `${embedded_applications}/${live_applications} for ${EMBEDDING_MODEL_VERSION} — the next chat message fills this in`,
         );
     } else {
         record(PASS, 'Embedding coverage', `${embedded_applications}/${live_applications} for ${EMBEDDING_MODEL_VERSION}`);
