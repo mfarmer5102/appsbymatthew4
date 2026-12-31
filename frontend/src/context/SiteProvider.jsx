@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SiteContext } from './contexts';
-import { ADMIN_CODE_KEY } from '../config/api';
+import { ADMIN_CODE_KEY, adminAPI } from '../config/api';
 import { readStorage, writeStorage } from '../lib/storage';
 
 const SiteProvider = ({ children }) => {
   // index.html has already set the attribute, from the saved choice or the system's.
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light');
-  const [hasAdminCode] = useState(() => Boolean(readStorage(ADMIN_CODE_KEY)));
-  const [isAdminMode, setIsAdminMode] = useState(
-    () => hasAdminCode && readStorage('adminMode') === 'true',
-  );
+  // True only once the server has accepted the stored code, so nothing about admin mode
+  // shows to someone who merely has a value saved under that key.
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [wantsAdminMode, setWantsAdminMode] = useState(() => readStorage('adminMode') === 'true');
+  const isAdminMode = isAdmin && wantsAdminMode;
   const [chat, setChat] = useState({ isOpen: false, question: null });
+
+  useEffect(() => {
+    if (!readStorage(ADMIN_CODE_KEY)) return;
+    // A refused code and an unreachable server both leave the public site as it is.
+    adminAPI.verify().then(setIsAdmin, () => {});
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -27,9 +34,9 @@ const SiteProvider = ({ children }) => {
   }, [theme]);
 
   const toggleAdminMode = useCallback(() => {
-    writeStorage('adminMode', String(!isAdminMode));
-    setIsAdminMode(!isAdminMode);
-  }, [isAdminMode]);
+    writeStorage('adminMode', String(!wantsAdminMode));
+    setWantsAdminMode(!wantsAdminMode);
+  }, [wantsAdminMode]);
 
   const openChat = useCallback((question = null) => setChat({ isOpen: true, question }), []);
   const closeChat = useCallback(() => setChat({ isOpen: false, question: null }), []);
@@ -37,10 +44,10 @@ const SiteProvider = ({ children }) => {
 
   const value = useMemo(
     () => ({
-      theme, toggleTheme, hasAdminCode, isAdminMode, toggleAdminMode,
+      theme, toggleTheme, isAdmin, isAdminMode, toggleAdminMode,
       chat, openChat, closeChat, takeQuestion,
     }),
-    [theme, toggleTheme, hasAdminCode, isAdminMode, toggleAdminMode, chat, openChat, closeChat, takeQuestion],
+    [theme, toggleTheme, isAdmin, isAdminMode, toggleAdminMode, chat, openChat, closeChat, takeQuestion],
   );
 
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;

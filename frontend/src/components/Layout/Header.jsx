@@ -4,7 +4,7 @@ import { useSite } from '../../context/contexts';
 import logoImage from '../../assets/logo.png';
 
 const Header = () => {
-  const { theme, toggleTheme, hasAdminCode, isAdminMode, toggleAdminMode } = useSite();
+  const { theme, toggleTheme, isAdmin, isAdminMode, toggleAdminMode } = useSite();
   const isDark = theme === 'dark';
 
   return (
@@ -18,7 +18,7 @@ const Header = () => {
         <NavLink to="/skills">Skills</NavLink>
       </nav>
       <div className="site-controls">
-        {hasAdminCode && (
+        {isAdmin && (
           <button type="button" className="admin-switch" aria-pressed={isAdminMode} onClick={toggleAdminMode}>
             Admin
           </button>
