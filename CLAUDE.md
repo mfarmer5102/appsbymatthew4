@@ -156,7 +156,7 @@ npm start
 # Integration tests (node:test) against the real database; they never write
 npm test
 
-# Ask a running API 20 questions with known answers (real OpenAI calls, logged as eval-*)
+# Ask a running API questions with known answers (real OpenAI calls, logged as eval-*)
 npm run eval -- https://www.appsbymatthew.com/api
 ```
 
@@ -271,7 +271,8 @@ that session. That is why the page generates it with `crypto.randomUUID()`.
 Logging (`src/data/chat_log.js`) never throws: a failed insert must not turn a good answer into the
 canned apology. Console output is the only signal that logging broke.
 
-After changing prompts, tools or models, run `npm run eval` before and after.
+After changing prompts, tools or models, run `npm run eval` before and after. Add new `unseen`
+questions rather than wording a prompt to fit an existing one.
 
 ### Search Index
 

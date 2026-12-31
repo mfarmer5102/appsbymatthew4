@@ -13,6 +13,8 @@ const SPARK_PROJECTS = [
     'AppsByMatthew I', 'Swift Lemon II', 'Verdantime I', 'Verdantime II', 'Verdantime III', 'AppsByMatthew IV',
 ];
 
+const SAYS_NO = /\b(no|not|none)\b|n['’]t\b/i;
+
 export const CASES = [
     // Counting and filtering: needs every matching project, not the closest few.
     {id: 'spark-list', kind: 'filter', ask: ['Which projects use Spark?'], projects: SPARK_PROJECTS},
@@ -52,5 +54,41 @@ export const CASES = [
     {id: 'writes-code', kind: 'facts', ask: ['Does Matthew write his own code or does AI do it?'],
         matches: [/workflow|efficien|faster|speed/i], avoids: [/AI writes his code|relies on AI to/i]},
     {id: 'unknown-skill', kind: 'facts', ask: ['Has he used Snowflake?'],
-        matches: [/\b(no|not|n't|doesn.t|isn.t|don.t)\b/i], avoids: [/^yes/i]},
+        matches: [SAYS_NO], avoids: [/^yes/i]},
+
+    // Never tuned against: written before the chat's answers to them were seen. If the score
+    // here falls behind the rest, the chat has been fitted to the questions above.
+    {id: 'unseen-docker', kind: 'unseen', ask: ['list everything he has shipped with docker'],
+        projects: ['AppsByMatthew I', 'AppsByMatthew II', 'AppsByMatthew III', 'AppsByMatthew IV', 'Swift Lemon II', 'Verdantime I', 'Verdantime III'],
+        absent: ['Swift Lemon I', 'Verdantime II']},
+    {id: 'unseen-both-skills', kind: 'unseen', ask: ['Which projects use both FastAPI and MongoDB?'],
+        projects: ['LevelUpMyResume I', 'AppsByMatthew III', 'Verdantime III'], absent: ['AppsByMatthew II', 'Verdantime I']},
+    {id: 'unseen-oldest', kind: 'unseen', ask: ['whats the oldest thing on here'], projects: ['App Gallery Lite I']},
+    {id: 'unseen-since', kind: 'unseen', ask: ['What has he released since the start of 2024?'],
+        projects: ['AppsByMatthew II', 'AppsByMatthew III', 'AppsByMatthew IV', 'LevelUpMyResume I', 'Verdantime III'], absent: ['Verdantime II']},
+    {id: 'unseen-finance', kind: 'unseen', ask: ['Which of his apps are about personal finance?'],
+        projects: ['Swift Lemon I', 'Swift Lemon II', 'Verdantime I', 'Verdantime II', 'Verdantime III']},
+    {id: 'unseen-mcp', kind: 'unseen', ask: ['can the claude integration in verdantime change my data?'],
+        matches: [/read[- ]only/i]},
+    {id: 'unseen-resume-count', kind: 'unseen', ask: ['How many bullet points does the resume tool give you?'], matches: [/\b(10|ten)\b/i]},
+    {id: 'unseen-hosting', kind: 'unseen', ask: ['Where was Swift Lemon I hosted?'], matches: [/EC2/]},
+    {id: 'unseen-stale', kind: 'unseen', ask: ['How does this site keep its search up to date when a project is edited?'],
+        matches: [/queue|trigger|background/i]},
+    {id: 'unseen-databases', kind: 'unseen', ask: ['What databases does he know?'],
+        matches: [/MongoDB/, /Postgres/i, /SQL Server/i]},
+    {id: 'unseen-chain', kind: 'unseen', ask: ['Which projects use Scala?', 'Which of those is the newest?'], projects: ['Verdantime I']},
+    {id: 'unseen-negative', kind: 'unseen', ask: ['Did he build any mobile games with Unity?'],
+        matches: [SAYS_NO], avoids: [/^yes/i]},
+
+    {id: 'unseen-aws', kind: 'unseen', ask: ['Which projects run on or use AWS?'],
+        projects: ['AppsByMatthew I', 'AppsByMatthew III', 'AppsByMatthew IV', 'LevelUpMyResume I', 'Swift Lemon I', 'Verdantime II', 'Verdantime III']},
+    {id: 'unseen-llm', kind: 'unseen', ask: ['which projects call an LLM?'],
+        projects: ['AppsByMatthew II', 'AppsByMatthew III', 'AppsByMatthew IV', 'LevelUpMyResume I']},
+    {id: 'unseen-ml', kind: 'unseen', ask: ['Is there any machine learning in his portfolio?'], projects: ['Swift Lemon II']},
+    {id: 'unseen-gcp', kind: 'unseen', ask: ['what did he host on google cloud'],
+        projects: ['AppsByMatthew I', 'AppsByMatthew II', 'Swift Lemon II', 'Verdantime I'], absent: ['Swift Lemon I', 'AppsByMatthew IV']},
+    {id: 'unseen-without', kind: 'unseen', ask: ["Which projects don't use React?"], projects: ['AppsByMatthew I'], absent: ['Verdantime I', 'Avocalendo I']},
+    {id: 'unseen-compare', kind: 'unseen', ask: ['Compare the Spark jobs in the first and latest Verdantime.'],
+        projects: ['Verdantime I', 'Verdantime III'], matches: [/Scala/, /PySpark/]},
+    {id: 'unseen-contact', kind: 'unseen', ask: ['What is his email address?'], matches: [SAYS_NO], avoids: [/\S@\S/]},
 ];

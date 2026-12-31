@@ -82,6 +82,12 @@ describe('chat lookups', () => {
         const {total: none} = await find_projects({skills: [skill, 'No Such Skill'], match_all_skills: true});
         assert.equal(none, 0);
         assert.equal((await find_projects({})).total, all.pagination.total);
+
+        const {body: in_category} = await get_json('/skills?skill_type=Databases&limit=200');
+        const databases = new Set(in_category.data.map((row) => row.skill));
+        const {projects: with_database} = await find_projects({skill_category: 'database'});
+        assert.ok(with_database.length > 0);
+        assert.ok(with_database.every((row) => row.skills.some((name) => databases.has(name))));
     });
 
     test('hidden skills are not listed', async () => {
