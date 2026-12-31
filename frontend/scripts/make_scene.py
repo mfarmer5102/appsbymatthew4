@@ -1,7 +1,9 @@
-"""Draws the pixel art behind the site: the scenery tiles and the runner's two frames.
+"""Draws the pixel art behind the site: the scenery tiles.
 
 Everything here is drawn at 1x and scaled up in CSS with `image-rendering: pixelated`.
-The PNGs in src/assets/scene are committed, so this only needs running to change them:
+The PNGs in src/assets/scene are committed, so this only needs running to change them.
+The runner (runner.png, two 192px frames: standing, running) is drawn separately and is
+not touched here:
 
     pip install pillow && python3 scripts/make_scene.py
 """
@@ -177,49 +179,7 @@ def orb(night):
     return im
 
 
-def runner():
-    """Snap the logo back to its native 64px grid, then draw a standing frame from it."""
-    logo = Image.open(ROOT / 'src/assets/logo.png').convert('RGBA')
-    run = logo.resize((64, 64), Image.BOX)
-    px = run.load()
-    for y in range(64):
-        for x in range(64):
-            r, g, b, a = px[x, y]
-            px[x, y] = (r, g, b, 255) if a > 127 else CLEAR
-
-    ink, red, dark = (0, 0, 0, 255), (214, 30, 38, 255), (150, 24, 32, 255)
-    blue, navy = (11, 78, 130, 255), (8, 54, 96, 255)
-    skin, shade, shoe = (236, 165, 119, 255), (200, 120, 90, 255), (34, 34, 38, 255)
-
-    stand = run.copy()
-    d = ImageDraw.Draw(stand)
-    d.rectangle([18, 42, 63, 63], fill=CLEAR)
-    d.rectangle([0, 46, 63, 63], fill=CLEAR)
-    d.rectangle([33, 37, 63, 63], fill=CLEAR)
-    d.rectangle([32, 34, 38, 41], fill=red)
-    d.rectangle([22, 34, 22, 52], fill=ink)
-    d.rectangle([39, 33, 39, 52], fill=ink)
-    d.rectangle([23, 42, 38, 51], fill=blue)
-    d.rectangle([23, 42, 24, 51], fill=navy)
-    d.rectangle([30, 46, 31, 51], fill=ink)
-    d.rectangle([23, 41, 38, 41], fill=dark)
-    d.rectangle([23, 52, 38, 52], fill=ink)
-    for x in (23, 32):
-        d.rectangle([x, 52, x + 6, 58], fill=ink)
-        d.rectangle([x + 1, 52, x + 5, 58], fill=skin)
-        d.rectangle([x + 1, 52, x + 5, 52], fill=shade)
-        d.rectangle([x + 1, 53, x + 1, 58], fill=shade)
-        d.rectangle([x, 58, x + 9, 62], fill=ink)
-        d.rectangle([x + 1, 59, x + 7, 61], fill=shoe)
-
-    sheet = Image.new('RGBA', (128, 64), CLEAR)
-    sheet.paste(stand, (0, 0))
-    sheet.paste(run, (64, 0))
-    return sheet
-
-
 OUT.mkdir(parents=True, exist_ok=True)
-runner().save(OUT / 'runner.png', optimize=True)
 stars().save(OUT / 'stars.png', optimize=True)
 for name, palette in (('day', DAY), ('night', NIGHT)):
     for draw in (sky, clouds, far, near, ground):
