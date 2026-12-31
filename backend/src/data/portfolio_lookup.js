@@ -23,13 +23,21 @@ const FILTERS = `
       AND ($4::int  IS NULL OR a.publish_date >= make_date($4, 1, 1))
       AND ($5::int  IS NULL OR a.publish_date <  make_date($5 + 1, 1, 1))
       AND ($6::text IS NULL OR strpos(lower(a.title), lower($6)) > 0)
+      AND ($7::text IS NULL OR EXISTS (
+          SELECT 1
+          FROM ${SCHEMA}.bridge_application_skill b
+          JOIN ${SCHEMA}.dim_skill s ON s.skill_key = b.skill_key AND s.deleted_at IS NULL
+          JOIN ${SCHEMA}.dim_skill_type st ON st.skill_type_key = s.skill_type_key AND st.deleted_at IS NULL
+          WHERE b.application_key = a.application_key
+            AND strpos(lower(st.skill_type), lower($7)) > 0
+      ))
 `;
 
 /**
  * Exact counts and filters, which similarity search cannot give however good it is.
  */
 export async function find_projects({
-    skills, match_all_skills, support_status, published_from_year, published_to_year, title_contains,
+    skills, match_all_skills, skill_category, support_status, published_from_year, published_to_year, title_contains,
 }) {
     const skill_notes = [];
     let skill_groups = null;
@@ -54,6 +62,7 @@ export async function find_projects({
         published_from_year ?? null,
         published_to_year ?? null,
         title_contains ?? null,
+        skill_category ?? null,
     ];
 
     const [{rows}, {rows: [{total}]}] = await Promise.all([

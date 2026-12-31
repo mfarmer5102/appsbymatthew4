@@ -71,7 +71,7 @@ chooses what to look up, by searching passages or querying projects, and answers
 day, and every turn is logged to `fact_chat_message`.
 
 `npm run eval -- <api url> [output.json] [case-id ...]` asks the questions in `evals/questions.js`
-and checks the answers. A full run takes about three minutes because of the rate limit.
+and checks the answers. A full run takes about four minutes because of the rate limit.
 
 ### Search index
 

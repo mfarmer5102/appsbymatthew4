@@ -14,7 +14,8 @@ const TOOLS = {
     search_passages: {
         description: 'Search what is written about the projects, by meaning and keyword. Use it for what a '
             + 'project does, how or why something was built, and anything not covered by the other tools. '
-            + 'It returns the best few passages, so never count or list "all" projects from it.',
+            + 'It returns only the best few passages, so on its own it misses projects when the visitor '
+            + 'asks which ones, what all, or how many.',
         properties: {
             query: {type: 'string', description: 'A self-contained search. Name the project if the visitor means one.'},
         },
@@ -29,15 +30,19 @@ const TOOLS = {
     },
     find_projects: {
         description: 'Count, list and filter projects exactly, newest first. Use it for how many, which ones, '
-            + 'newest or oldest, and the facts of a named project. Filters combine; leave the rest null. '
+            + 'newest or oldest, and the facts of a named project. For a theme such as AI or data '
+            + 'engineering, filter by skill_category. Filters combine; leave the rest null. '
             + '"total" is the full count even when fewer projects are listed.',
         properties: {
             skills: {
                 type: ['array', 'null'],
                 items: {type: 'string'},
-                description: 'Technologies by their full names, such as "PostgreSQL" or "Apache Spark".',
+                description: 'Technologies by their full names, such as "PostgreSQL" or "Apache Spark". A shared '
+                    + 'first part finds a whole family: "AWS" or "Google Cloud".',
             },
             match_all_skills: nullable('boolean', 'True to require every skill. Otherwise any one is enough.'),
+            skill_category: nullable('string', 'Part of a skill category: "AI", "Data Engineering", "Databases", '
+                + '"Cloud", "Front End", "Back End" or "Languages". Finds projects with any skill in it.'),
             support_status: {
                 type: ['string', 'null'],
                 enum: ['Active', 'Inactive', 'Discontinued', 'Experimental', null],

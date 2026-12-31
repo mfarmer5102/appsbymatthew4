@@ -37,7 +37,7 @@ flowchart LR
 - **Passages:** each project's details and documents are split into short passages, each with its own vector.
 - **Background indexing:** when a project changes, database triggers queue it and call the API, which
   embeds only the passages that changed. Failures retry on their own.
-- **Measured:** `npm run eval` asks 20 questions with known answers and scores the replies.
+- **Measured:** `npm run eval` asks a fixed set of questions with known answers and scores the replies.
 - **Logged:** every turn is saved with its lookups, timing and token counts.
 
 ## Run it

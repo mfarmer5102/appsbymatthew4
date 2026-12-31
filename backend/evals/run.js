@@ -14,7 +14,7 @@ import {CASES} from './questions.js';
 import {mentions_title} from '../src/_library/functions/mentions.js';
 
 const [base = 'http://localhost:2021/api', output, ...only] = process.argv.slice(2);
-const SECONDS_BETWEEN_QUESTIONS = 6.5;
+const MS_BETWEEN_QUESTIONS = 6200;
 const run_id = `eval-${new Date().toISOString().slice(0, 19)}`;
 
 function find_problems(answer, {projects = [], absent = [], matches = [], avoids = []}) {
@@ -26,8 +26,12 @@ function find_problems(answer, {projects = [], absent = [], matches = [], avoids
     ];
 }
 
+let next_question_at = 0;
+
 async function ask(message, session_id) {
+    await sleep(Math.max(0, next_question_at - Date.now()));
     const started_at = Date.now();
+    next_question_at = started_at + MS_BETWEEN_QUESTIONS;
     const response = await fetch(`${base}/chat`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -35,8 +39,7 @@ async function ask(message, session_id) {
     });
     const body = await response.json();
     if (!response.ok || body.error) throw new Error(`HTTP ${response.status}: ${body.message ?? body}`);
-    await sleep(SECONDS_BETWEEN_QUESTIONS * 1000);
-    return {...body, latency_ms: Date.now() - started_at - SECONDS_BETWEEN_QUESTIONS * 1000};
+    return {...body, latency_ms: Date.now() - started_at};
 }
 
 const results = [];
@@ -49,7 +52,6 @@ for (const test_case of CASES.filter(({id}) => only.length === 0 || only.include
         problems = find_problems(turns.at(-1).message, test_case);
     } catch (error) {
         problems = [error.message];
-        await sleep(SECONDS_BETWEEN_QUESTIONS * 1000);
     }
     results.push({
         id: test_case.id, kind: test_case.kind, passed: problems.length === 0, problems, session_id,
