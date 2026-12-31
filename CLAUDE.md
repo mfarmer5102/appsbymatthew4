@@ -134,6 +134,7 @@ POST /api/chat
 
 **Protected (require `authorization` header):**
 ```
+POST             /api/admin/verify
 POST/PUT/DELETE  /api/applications
 POST             /api/applications/vectorize
 POST/PUT/DELETE  /api/skill-types
@@ -252,7 +253,7 @@ Write operations (POST, PUT, DELETE) require an `authorization` header matching 
 
 Rate limits (`express-rate-limit`, per client IP per minute, in memory per Lambda environment): 300 across `/api`, 10 for `/api/chat`.
 
-Frontend admin functionality is toggled via a localStorage key (see `Header.jsx`). The Axios instance in `src/config/api.js` automatically injects the stored key as the `Authorization` header on every request when present.
+Admin mode in the frontend needs the code stored in localStorage as `APPSBYMATTHEW_ADMIN_CODE`. On load `SiteProvider.jsx` sends it to `POST /api/admin/verify`, and the Admin switch, forms and admin pages stay hidden unless the server accepts it; visitors with no code make no such request. The Axios instance in `src/config/api.js` automatically injects the stored key as the `Authorization` header on every request when present.
 
 ### Dual Runtime Support
 
