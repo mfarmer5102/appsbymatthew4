@@ -67,6 +67,20 @@ test('looks things up, answers, and cites only the projects it names', async () 
     assert.match(assistant.at(-1), /"name":"search_passages".*"results":2/);
 });
 
+test('work history reaches the model as jobs and education, and cites no project', async () => {
+    db.query.mock.mockImplementation(async (sql) => ({rows: /dim_career_entry/.test(sql) ? [
+        {entry_type: 'job', organization: 'Acme', title: 'Engineer', details: 'Built it.', started: 'May 2020', ended: 'present'},
+        {entry_type: 'education', organization: 'A College', title: 'A degree', details: null, started: '2011', ended: '2014'},
+    ] : []}));
+    const respond = script(calls(['get_work_history', {}]), says('He works at Acme.'));
+    const reply = await ask('Where does he work?');
+
+    const {jobs, education} = JSON.parse(respond.mock.calls[1].arguments[0].input.at(-1).output);
+    assert.deepEqual(jobs, [{organization: 'Acme', title: 'Engineer', details: 'Built it.', started: 'May 2020', ended: 'present'}]);
+    assert.equal(education[0].organization, 'A College');
+    assert.deepEqual(reply.sources, []);
+});
+
 test('a failed re-ranking falls back to the fused order', async () => {
     openai_config.rerank.mock.mockImplementation(async () => { throw new Error('slow'); });
     const respond = script(calls(['search_passages', {query: 'x'}]), says('Done.'));

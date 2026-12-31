@@ -21,7 +21,7 @@ export const CASES = [
     {id: 'spark-count', kind: 'filter', ask: ['How many of his projects use Spark?'], matches: [/\b(6|six)\b/i]},
     {id: 'total-count', kind: 'filter', ask: ['How many projects are in the portfolio?'], matches: [/\b(12|twelve)\b/i]},
     {id: 'active-count', kind: 'filter', ask: ['How many projects are still active, and which ones?'],
-        projects: ['Verdantime III', 'AppsByMatthew IV', 'LevelUpMyResume I'], absent: ['AppsByMatthew III']},
+        projects: ['Verdantime III', 'AppsByMatthew IV'], absent: ['AppsByMatthew III', 'LevelUpMyResume I']},
     {id: 'year-2020', kind: 'filter', ask: ['Which projects did he publish in 2020?'],
         projects: ['App Gallery Lite I', 'Swift Lemon I', 'AppsByMatthew I', 'Avocalendo I'], absent: ['Swift Lemon II']},
     {id: 'postgres', kind: 'filter', ask: ['Which projects use Postgres?'], projects: ['Avocalendo I', 'AppsByMatthew IV']},

@@ -1,3 +1,4 @@
+import {list_career} from './career.js';
 import {search_passages} from './passages.js';
 import {find_projects, list_skills} from './portfolio_lookup.js';
 
@@ -84,6 +85,19 @@ const TOOLS = {
                 (by_type[skill_type] ??= []).push(`${skill} (${projects})`);
             }
             return {result: by_type, projects: []};
+        },
+    },
+    get_work_history: {
+        description: 'Matthew\'s jobs and education, newest first: employers, titles, dates and what he did. '
+            + 'Use it for any question about his career, employers, experience at work, degree or training. '
+            + 'It does not cover his personal projects.',
+        properties: {},
+        run: async () => {
+            const entries = await list_career();
+            const of_type = (type) => entries
+                .filter(({entry_type}) => entry_type === type)
+                .map(({entry_type, ...entry}) => entry);
+            return {result: {jobs: of_type('job'), education: of_type('education')}, projects: []};
         },
     },
 };
