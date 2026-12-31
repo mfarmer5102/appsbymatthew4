@@ -12,13 +12,13 @@ export const PIPELINES = {
   },
   'AppsByMatthew IV': {
     steps: [
-      { tool: 'OpenAI', does: 'Turn your question into an embedding' },
-      { tool: 'pgvector', does: 'Find the closest projects in Postgres' },
-      { tool: 'OpenAI', does: 'Answer using those projects' },
+      { tool: 'OpenAI', does: 'Decide what to look up: search what’s written, or count and filter projects' },
+      { tool: 'pgvector', does: 'Search Postgres by meaning and by keyword, then merge the results' },
+      { tool: 'OpenAI', does: 'Re-rank the matches and answer from the best ones' },
       { tool: 'Postgres', does: 'Log timing, token counts and matched projects in a star schema' },
       { tool: 'Spark', does: 'Summarize a day of chats, then send it to S3, Postgres and Slack' },
     ],
-    note: 'Running the report again for the same day replaces that day’s numbers in Postgres, so nothing is counted twice.',
+    note: 'When a project changes, a database trigger queues it and a background job updates the search index. Running the report again for the same day replaces that day’s numbers in Postgres, so nothing is counted twice.',
   },
   'LevelUpMyResume I': {
     steps: [

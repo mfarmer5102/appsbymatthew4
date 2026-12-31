@@ -1,18 +1,50 @@
 import {db, SCHEMA} from '../configuration/database.js';
 
 /**
- * Conversation logging for /api/chat.
- *
- * Kept separate from data/chat.js because it is incidental to answering: nothing here
- * feeds the response, and every failure is contained rather than propagated.
+ * The conversation log for /api/chat, which is also the chat's memory. Nothing here may
+ * cost the visitor their answer, so every failure is contained rather than propagated.
  */
 
+const HISTORY_MESSAGES = 10;
+const HISTORY_MESSAGE_LENGTH = 1500;
+
 /**
- * The applications vector search surfaced, attached to the assistant row.
+ * The last few turns of a session, oldest first, as model input. Failed turns are left out:
+ * the visitor saw an apology and will ask again.
  *
- * This is the full retrieval set — everything the model was shown — which is a superset
- * of the `sources` the API returns to the client, since format_sources() drops any
- * project without a linkable URL.
+ * @returns {Promise<Array<{role: string, content: string}>>}
+ */
+export async function load_history(session_id) {
+    try {
+        const {rows} = await db.query(
+            `
+            SELECT m.role, left(m.content, ${HISTORY_MESSAGE_LENGTH}) AS content
+            FROM ${SCHEMA}.fact_chat_message m
+            WHERE m.session_id = $1
+              AND m.created_at > now() - interval '1 day'
+              AND NOT EXISTS (
+                  SELECT 1 FROM ${SCHEMA}.fact_chat_message failed
+                  WHERE failed.session_id = m.session_id
+                    AND failed.turn_ordinal = m.turn_ordinal
+                    AND failed.is_error
+              )
+            ORDER BY m.message_ordinal DESC
+            LIMIT ${HISTORY_MESSAGES}
+            `,
+            [session_id],
+        );
+        return rows.reverse();
+    } catch (error) {
+        console.error('Loading chat history failed; answering without it:', error.message);
+        return [];
+    }
+}
+
+/**
+ * The applications looked up for an answer, attached to the assistant row.
+ *
+ * This is everything the model was shown, which is a superset of the `sources` the API
+ * returns: those are only the projects the answer names.
  */
 async function insert_sources(client, chat_message_key, search_results) {
     if (!Array.isArray(search_results) || search_results.length === 0) return;
@@ -54,8 +86,7 @@ async function insert_sources(client, chat_message_key, search_results) {
 export const log_chat_turn = async (turn) => {
     try {
         await db.transaction(async (client) => {
-            // Chat is stateless, so the server does not know where in the session it
-            // is; the ordinals come from what is already stored. Reading them inside
+            // The ordinals come from what is already stored. Reading them inside
             // the transaction, plus UNIQUE (session_id, message_ordinal), is what makes
             // that safe if two turns of one session ever overlap — the loser rolls back
             // and its failure is contained by the catch below.
@@ -101,9 +132,9 @@ export const log_chat_turn = async (turn) => {
                 INSERT INTO ${SCHEMA}.fact_chat_message (
                     session_id, turn_ordinal, message_ordinal, role, content,
                     chat_model, prompt_tokens, completion_tokens, completion_ms,
-                    latency_ms, is_error, error_detail
+                    latency_ms, is_error, error_detail, tool_calls
                 )
-                VALUES ($1, $2, $3, 'assistant', $4, $5, $6, $7, $8, $9, $10, $11)
+                VALUES ($1, $2, $3, 'assistant', $4, $5, $6, $7, $8, $9, $10, $11, $12)
                 RETURNING chat_message_key
                 `,
                 [
@@ -118,6 +149,7 @@ export const log_chat_turn = async (turn) => {
                     turn.latency_ms ?? null,
                     turn.is_error === true,
                     turn.error_detail ?? null,
+                    JSON.stringify(turn.tool_calls ?? []),
                 ],
             );
 

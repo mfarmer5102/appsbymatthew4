@@ -10,7 +10,7 @@ import {
 // bridge_application_repository is keyed on (application_key, repository_url) with no
 // ordinal column, so the source array's order is not recoverable. Sorting by URL at
 // least makes "the first repository" stable across requests.
-const APPLICATION_COLUMNS = `
+export const APPLICATION_COLUMNS = `
     a.application_key,
     a.title,
     a.description,
@@ -27,7 +27,7 @@ const APPLICATION_COLUMNS = `
     COALESCE(rp.repository_urls, ARRAY[]::text[]) AS repository_urls
 `;
 
-const APPLICATION_JOINS = `
+export const APPLICATION_JOINS = `
     FROM ${SCHEMA}.dim_application a
     JOIN ${SCHEMA}.dim_support_status ss
         ON ss.support_status_key = a.support_status_key

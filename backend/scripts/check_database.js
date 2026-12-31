@@ -1,8 +1,8 @@
 /**
  * Verify that the Supabase database is wired up the way the application expects.
  *
- * Checks connectivity, the schema and its tables, the pgvector extension, identity
- * sequence positions, and embedding coverage. Read-only — it changes nothing.
+ * Checks connectivity, the schema and its tables, the extensions, identity sequence
+ * positions, and that the search index is complete and its queue is moving. Read-only — it changes nothing.
  *
  * Usage:
  *   npm run check-db
@@ -29,6 +29,8 @@ const DIMENSIONS = [
     {table: 'dim_support_status', key: 'support_status_key', soft_delete: true},
 ];
 
+const SEARCH_INDEX = ['dim_application_document', 'dim_application_passage', 'search_index_queue'];
+
 const BRIDGES = ['bridge_application_skill', 'bridge_application_repository'];
 
 async function check_connection() {
@@ -37,19 +39,19 @@ async function check_connection() {
     record(PASS, 'Connected', `${rows[0].database} — ${rows[0].version.split(',')[0]}`);
 }
 
-async function check_extension() {
+async function check_extensions() {
     console.log('\nExtensions');
-    const {rows} = await db.query(`SELECT extversion FROM pg_extension WHERE extname = 'vector'`);
-    if (rows.length === 0) {
-        record(FAIL, 'pgvector not installed', `run: CREATE EXTENSION IF NOT EXISTS vector;`);
-    } else {
-        record(PASS, 'pgvector installed', `v${rows[0].extversion}`);
+    const {rows} = await db.query(`SELECT extname, extversion FROM pg_extension`);
+    const versions = new Map(rows.map((row) => [row.extname, row.extversion]));
+    for (const name of ['vector', 'pg_net', 'pg_cron']) {
+        if (versions.has(name)) record(PASS, `${name} installed`, `v${versions.get(name)}`);
+        else record(FAIL, `${name} not installed`, `run: CREATE EXTENSION ${name};`);
     }
 }
 
 async function check_tables() {
     console.log('\nTables');
-    const expected = [...DIMENSIONS.map((d) => d.table), ...BRIDGES, 'dim_application_embedding'];
+    const expected = [...DIMENSIONS.map((d) => d.table), ...BRIDGES, ...SEARCH_INDEX];
 
     const {rows} = await db.query(
         `SELECT table_name FROM information_schema.tables WHERE table_schema = $1`,
@@ -138,64 +140,51 @@ async function check_soft_delete_columns() {
     }
 }
 
-async function check_embeddings() {
-    console.log('\nEmbeddings');
+async function check_search_index() {
+    console.log('\nSearch index');
 
-    const {rows: type_rows} = await db.query(
-        `
-        SELECT format_type(a.atttypid, a.atttypmod) AS column_type
-        FROM pg_attribute a
-        JOIN pg_class c ON c.oid = a.attrelid
-        JOIN pg_namespace n ON n.oid = c.relnamespace
-        WHERE n.nspname = $1 AND c.relname = 'dim_application_embedding' AND a.attname = 'embedding'
-        `,
-        [SCHEMA],
-    );
-
-    const column_type = type_rows[0]?.column_type;
-    if (column_type === 'vector(1536)') {
-        record(PASS, 'embedding column typed', column_type);
-    } else {
-        record(WARN, 'embedding column not pinned to 1536', `is ${column_type ?? 'missing'}`);
-    }
-
-    const {rows} = await db.query(
+    const {rows: [index]} = await db.query(
         `
         SELECT
             (SELECT COUNT(*) FROM ${SCHEMA}.dim_application WHERE deleted_at IS NULL) AS live_applications,
             (
-                SELECT COUNT(*)
-                FROM ${SCHEMA}.dim_application a
-                JOIN ${SCHEMA}.dim_application_embedding e
-                    ON e.application_key = a.application_key AND e.model_version = $1
-                WHERE a.deleted_at IS NULL
-            ) AS embedded_applications,
-            (
-                SELECT COUNT(DISTINCT model_version)
-                FROM ${SCHEMA}.dim_application_embedding
-                WHERE model_version <> $1
-            ) AS other_model_versions
+                SELECT COUNT(DISTINCT p.application_key)
+                FROM ${SCHEMA}.dim_application_passage p
+                JOIN ${SCHEMA}.dim_application a ON a.application_key = p.application_key
+                WHERE a.deleted_at IS NULL AND p.model_version = $1
+            ) AS indexed_applications,
+            (SELECT COUNT(*) FROM ${SCHEMA}.dim_application_passage WHERE model_version = $1) AS passages,
+            (SELECT COUNT(*) FROM ${SCHEMA}.dim_application_passage WHERE model_version <> $1) AS other_passages
         `,
         [EMBEDDING_MODEL_VERSION],
     );
-
-    const {live_applications, embedded_applications, other_model_versions} = rows[0];
-
-    if (live_applications === 0) {
-        record(WARN, 'No live applications', 'nothing to embed');
-    } else if (embedded_applications < live_applications) {
-        record(
-            WARN,
-            'Embedding coverage incomplete',
-            `${embedded_applications}/${live_applications} for ${EMBEDDING_MODEL_VERSION} — the next chat message fills this in`,
-        );
-    } else {
-        record(PASS, 'Embedding coverage', `${embedded_applications}/${live_applications} for ${EMBEDDING_MODEL_VERSION}`);
+    record(
+        index.indexed_applications === index.live_applications ? PASS : WARN,
+        'Applications indexed',
+        `${index.indexed_applications}/${index.live_applications}, in ${index.passages} passages for ${EMBEDDING_MODEL_VERSION}`,
+    );
+    if (index.other_passages > 0) {
+        record(WARN, 'Passages from other models', `${index.other_passages} — search ignores these`);
     }
 
-    if (Number(other_model_versions) > 0) {
-        record(WARN, 'Other model versions present', `${other_model_versions} — these are ignored by vector search`);
+    const {rows: queued} = await db.query(
+        `
+        SELECT application_key, attempts, last_error
+        FROM ${SCHEMA}.search_index_queue
+        WHERE queued_at < now() - interval '10 minutes'
+        ORDER BY application_key
+        `,
+    );
+    if (queued.length === 0) record(PASS, 'Queue is moving', '');
+    for (const {application_key, attempts, last_error} of queued) {
+        record(WARN, `Application ${application_key} is stuck in the queue`, `${attempts} attempts, last error: ${last_error ?? 'none'}`);
     }
+
+    // Nothing else would show that the database cannot reach the API.
+    const {rows: [retry]} = await db.query(
+        `SELECT COUNT(*) AS jobs FROM cron.job WHERE jobname = 'retry-search-index' AND active`,
+    );
+    record(retry.jobs === 1 ? PASS : FAIL, 'Retry is scheduled', '');
 }
 
 async function check_referential_health() {
@@ -233,11 +222,11 @@ async function main() {
     console.log(`Checking ${SCHEMA} schema`);
 
     await check_connection();
-    await check_extension();
+    await check_extensions();
     await check_tables();
     await check_identity_sequences();
     await check_soft_delete_columns();
-    await check_embeddings();
+    await check_search_index();
     await check_referential_health();
 
     const failures = results.filter((r) => r.status === FAIL).length;

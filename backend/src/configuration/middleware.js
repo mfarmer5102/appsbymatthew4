@@ -42,5 +42,9 @@ const per_minute = (limit) => rateLimit({
 // Every /api request. Generous: the site's pages make a few calls each.
 export const api_rate_limit = per_minute(300);
 
-// Each chat message costs an embedding and a completion.
+// Each chat message costs a few model calls.
 export const chat_rate_limit = per_minute(10);
+
+// Called by the database after an edit. A refused call is not lost, since the database
+// tries again while work is queued.
+export const search_index_rate_limit = per_minute(30);

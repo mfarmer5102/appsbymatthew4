@@ -31,12 +31,15 @@ src/configuration/          wiring - one instance of each thing, built at import
   http.js                   CORS policy
   secrets.js                Secrets Manager in AWS, .env locally
   database.js               the Postgres pool, schema name, embedding model version
-  openai.js, vector_search.js, errors.js
+  openai.js, errors.js
 src/controllers/            Express handlers: read req, call src/data, send JSON
 src/data/                   all SQL; each function takes {query} or {body}, not a request
-src/_library/               reusable classes and helpers (Postgres, OpenAI, vector search)
+  chat.js, chat_tools.js    the chat's loop, and what the model can look up
+  search_index.js           the background job that indexes changed projects
+src/_library/               reusable classes and helpers (Postgres, OpenAI, splitting text)
 scripts/                    check-db
-test/                       node:test integration tests
+evals/                      questions with known answers, for npm run eval
+test/                       node:test tests
 ```
 
 `src/data` knows nothing about HTTP: a function takes `{query}` (read filters) or
@@ -62,17 +65,24 @@ Hidden skills are never listed.
 
 ### Chat
 
-`POST /api/chat` with `{message, session_id?}` embeds the message, finds related
-projects by vector search, and answers with a chat completion. It returns
-`{message, session_id, sources}`. Projects that are new or changed since they were last
-embedded are re-embedded first, so edits made directly in the database need no extra
-step. Every turn is logged to `fact_chat_message`, but the
-model never sees earlier turns.
+`POST /api/chat` with `{message, session_id?}` returns `{message, session_id, sources}`. The model
+chooses what to look up, by searching passages or querying projects, and answers from the results.
+`sources` are the projects the answer names. Turns with the same `session_id` are remembered for a
+day, and every turn is logged to `fact_chat_message`.
+
+`npm run eval -- <api url> [output.json] [case-id ...]` asks the questions in `evals/questions.js`
+and checks the answers. A full run takes about three minutes because of the rate limit.
+
+### Search index
+
+`POST /api/search-index/refresh` works through `search_index_queue` and returns
+`{indexed, failed}`. The database calls it after an edit, so nothing else needs to.
 
 ## Security
 
-- **Read-only** — no route changes portfolio content, so there is no admin code to protect.
-- **Rate limits** — per client IP, per minute: 300 across `/api`, 10 for chat. Counts are
+- **Read-only** — no route changes portfolio content, so there is no admin code to protect. The
+  chat model can only call fixed, read-only queries, and `/search-index/refresh` takes no input.
+- **Rate limits** — per client IP, per minute: 300 across `/api`, 10 for chat, 30 for the index refresh. Counts are
   kept in memory per Lambda environment, and the IP comes from `x-forwarded-for`, which a
   client can spoof, so these slow a flood rather than stop a determined attacker.
 - **CORS** — the site's own origins (`appsbymatthew.com`, `www.`), plus any localhost
@@ -92,6 +102,7 @@ package.
 
 ## Deploying
 
+Run any new file in `migrations/` against the database first; nothing applies them for you. Then
 `.github/workflows/backend-awsecr.yml` runs on every push to `main` that touches
 `backend/`: it builds `dockerfiles/DockerfileLambda`, pushes the image to ECR, and points
 the Lambda function `appsByMatthew4_allRoutes` at it. The function's handler is
