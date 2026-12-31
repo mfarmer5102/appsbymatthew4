@@ -107,6 +107,7 @@ GET  /api/applications
 GET  /api/skill-types
 GET  /api/skills
 GET  /api/support-status
+GET  /api/health          deployed commit; the deploy workflow polls it
 POST /api/chat
 ```
 
@@ -291,5 +292,5 @@ coverage), run `npm run check-db`.
 ## Deployment Notes
 
 - **Frontend**: Deployed to AWS S3 via GitHub Actions; served at `https://www.appsbymatthew.com`
-- **Backend**: Deployed as the Lambda Web Function `appsByMatthew4_api` (`nodejs24.x`, Arm64) by `.github/workflows/backend-lambda-web.yml`: zip → S3 → new revision → wait for Active. The endpoint's `LatestRevision` mode moves traffic. One-time AWS setup is in `backend/README.md`.
+- **Backend**: Deployed as the Lambda Web Function `appsByMatthew4_api` (`nodejs24.x`, Arm64) by `.github/workflows/backend-lambda-web.yml`: zip → S3 → new revision → wait for Active → poll `/api/health` until it reports the new commit (a revision that crashes on startup still goes Active). The endpoint's `LatestRevision` mode moves traffic. One-time AWS setup is in `backend/README.md`.
 - **Data jobs** (`data/`): built by `.github/workflows/data-ghcr.yml`, separately.

@@ -66,6 +66,9 @@ All return `{data: [...], pagination: {total, limit, offset, hasMore}}`, and acc
 | `GET /api/skill-types` | `skill_type` |
 | `GET /api/support-status` | `support_status` |
 
+`GET /api/health` returns `{status, version}`, where `version` is the deployed commit. The
+deploy workflow uses it to confirm that a new revision is serving.
+
 Hidden skills are left out unless `include_hidden=true`.
 
 ### Chat
@@ -147,6 +150,19 @@ package.
 `backend/`: it zips the server with its production dependencies, uploads the zip to S3,
 creates a new Web Function revision from it, and waits for that revision to go Active.
 
+Active does not mean the app started: a revision that crashes on startup still goes
+Active and takes the traffic. So the workflow then polls `GET /api/health` until it
+reports the commit just deployed, and makes one database-backed request. If that fails,
+the job fails, **but the broken revision is already live**. To roll back, pin the endpoint
+to the previous revision, and switch it back to `LatestRevision` once a fix is ready:
+
+```bash
+aws lambda-web list-web-function-revisions --function-name appsByMatthew4_api
+aws lambda-web update-web-function-endpoint \
+  --function-name appsByMatthew4_api --endpoint-name default \
+  --auto-deployment-mode Disabled --revision-weights revisionId=<previous>,weight=100
+```
+
 ### How it runs on Lambda
 
 A [Lambda Web Function](https://docs.aws.amazon.com/lambda/latest/dg/web-functions-runtimes.html)
@@ -164,18 +180,32 @@ exits and Lambda replaces the environment.
 
 Before the first deploy, create:
 
-1. **A versioned S3 bucket** for deployment packages.
-2. **An execution role** with `secretsmanager:GetSecretValue` on `prd-secrets`.
+1. **A versioned S3 bucket** for deployment packages, with a bucket policy allowing
+   `lambda.amazonaws.com` to `s3:GetObject` and `s3:GetObjectVersion`.
+2. **An execution role** whose trust policy names `lambda.amazonaws.com`, with
+   `secretsmanager:GetSecretValue` on `prd-secrets` and the AWS managed policy
+   `AWSLambdaBasicExecutionRole`, without which it cannot write logs.
 3. **The Web Function** named `appsByMatthew4_api` (the workflow's `FUNCTION_NAME`), and
-   **an endpoint** in `LatestRevision` auto-deployment mode. Its auth type is
+   **an endpoint** named `default` (the workflow's `ENDPOINT_NAME`), of type `HomeRegion`,
+   in `LatestRevision` auto-deployment mode. Its auth type is
    `ApplicationManaged` if clients call it directly (the app does its own auth), or
    `IamAuth` if only a CloudFront distribution with origin access control may reach it.
    Set the endpoint's `maxEnvironments` to a small number. See AWS's "Creating a Web
    Function" guide.
 4. **Repository variables** `BACKEND_DEPLOY_BUCKET` and `BACKEND_EXECUTION_ROLE_ARN`.
    The existing `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` secrets are reused; their
-   IAM user needs `s3:PutObject` on the bucket and permission to create and read Web
-   Function revisions.
+   IAM user needs:
+   - `s3:PutObject`, `s3:GetObject` and `s3:GetObjectVersion` on the bucket's objects.
+     Without the reads, creating a revision fails with an unexplained 500.
+   - `lambda:CreateWebFunctionRevision`, `lambda:GetWebFunctionRevision` and
+     `lambda:GetWebFunctionEndpoint` on
+     `arn:aws:lambda:us-east-1:<account>:web-function/appsByMatthew4_api` and on the same
+     ARN followed by `/*`.
+   - `iam:PassRole` on the execution role.
+
+   With an `IamAuth` endpoint, also set the variable `BACKEND_URL` to the site's origin
+   (`https://www.appsbymatthew.com`), because the workflow's check cannot call the
+   endpoint directly.
 
 The site calls `https://www.appsbymatthew.com/api` (`frontend/.env.production`), so
 whatever serves that domain — a CloudFront distribution, for instance — needs an `/api/*`

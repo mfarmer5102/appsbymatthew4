@@ -70,6 +70,20 @@ describe('public reads', () => {
     });
 });
 
+describe('health', () => {
+    test('reports the deployed version, uncached', async () => {
+        process.env.APP_VERSION = 'test-sha';
+        try {
+            const {status, headers, body} = await get_json('/health');
+            assert.equal(status, 200);
+            assert.equal(headers.get('cache-control'), 'no-store');
+            assert.deepEqual(body, {status: 'ok', version: 'test-sha'});
+        } finally {
+            delete process.env.APP_VERSION;
+        }
+    });
+});
+
 describe('admin writes', () => {
     test('rejected without the admin code', async () => {
         const {status, body} = await write('POST', '/skill-types', {skill_type: 'never written'});

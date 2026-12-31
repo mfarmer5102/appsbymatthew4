@@ -11,6 +11,12 @@ import * as chat from '../controllers/chat.js';
 // because the MCP handler reads the raw request itself.
 export const api_router = Router();
 
+// Deploy check. Answering at all means app.js loaded, so its secrets resolved; version
+// tells the deploy workflow which revision is answering. Null locally.
+api_router.get('/health', (req, res) => {
+    res.set('Cache-Control', 'no-store').json({status: 'ok', version: process.env.APP_VERSION ?? null});
+});
+
 // Public reads
 api_router.get('/applications', applications.get_many);
 api_router.get('/skill-types', skill_types.get_many);

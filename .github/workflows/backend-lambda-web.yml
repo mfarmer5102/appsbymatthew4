@@ -2,15 +2,16 @@
 # new revision of a Lambda Web Function on every push to main that touches it.
 #
 # One-time AWS setup, before the first run (see backend/README.md, "Deploying"):
-#   1. An S3 bucket with versioning enabled, for the deployment packages.
-#   2. An execution role the function assumes, allowed secretsmanager:GetSecretValue
-#      on the prd-secrets secret.
+#   1. An S3 bucket with versioning enabled, for the deployment packages, whose bucket
+#      policy lets lambda.amazonaws.com read objects.
+#   2. An execution role that lambda.amazonaws.com can assume, allowed to write logs and
+#      to call secretsmanager:GetSecretValue on the prd-secrets secret.
 #   3. The Web Function itself (named FUNCTION_NAME below), and an endpoint whose
 #      auto-deployment mode is LatestRevision, so each new Active revision takes the
 #      traffic without a separate step.
 #   4. Repository variables BACKEND_DEPLOY_BUCKET and BACKEND_EXECUTION_ROLE_ARN, and
 #      the existing AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY secrets, whose IAM user
-#      needs s3:PutObject on the bucket and lambda-web create/get revision access.
+#      needs the deployer permissions listed in backend/README.md.
 #
 # Every dependency is pure JavaScript, so a package built on this x86_64 runner runs
 # unchanged on the function's Arm64 environments.
@@ -27,6 +28,7 @@ on:
 env:
   AWS_REGION: us-east-1
   FUNCTION_NAME: appsByMatthew4_api
+  ENDPOINT_NAME: default
 
 permissions:
   contents: read
@@ -92,14 +94,42 @@ jobs:
           --service-config '{
             "executionRoleArn": "${{ vars.BACKEND_EXECUTION_ROLE_ARN }}",
             "timeoutSeconds": 30,
-            "maxConcurrencyPerEnvironment": 10
+            "maxConcurrencyPerEnvironment": 10,
+            "environmentVariables": {"NODE_ENV": "production", "APP_VERSION": "${{ github.sha }}"}
           }' \
           --query revisionId --output text)
         echo "REVISION_ID=$REVISION_ID" >> "$GITHUB_ENV"
 
-    # Fail the job here, not silently later, if the revision never becomes Active.
+    # Active means the revision was built, not that the app started: see the next step.
     - name: Wait for the revision
       run: |
         aws lambda-web wait web-function-revision-active \
           --function-name "$FUNCTION_NAME" \
           --revision-id "$REVISION_ID"
+
+    # A revision that crashes on startup still goes Active, and a LatestRevision endpoint
+    # sends it all the traffic anyway. So ask the running app which commit it is, then
+    # make it read the database. BACKEND_URL (optional) replaces the endpoint's own
+    # domain, which an IamAuth endpoint would refuse to answer on.
+    - name: Check that the new revision is serving
+      env:
+        BACKEND_URL: ${{ vars.BACKEND_URL }}
+      run: |
+        if [ -z "$BACKEND_URL" ]; then
+          DOMAIN=$(aws lambda-web get-web-function-endpoint \
+            --function-name "$FUNCTION_NAME" \
+            --endpoint-name "$ENDPOINT_NAME" \
+            --query domainName --output text)
+          BACKEND_URL="https://$DOMAIN"
+        fi
+        for attempt in $(seq 1 30); do
+          VERSION=$(curl -s --max-time 10 "$BACKEND_URL/api/health" | jq -r '.version?' 2>/dev/null || true)
+          if [ "$VERSION" = "$GITHUB_SHA" ]; then
+            curl -fsS --max-time 30 -o /dev/null "$BACKEND_URL/api/support-status?limit=1"
+            echo "Revision $REVISION_ID is serving."
+            exit 0
+          fi
+          sleep 5
+        done
+        echo "::error::$BACKEND_URL is not serving $GITHUB_SHA. Check the function's logs; to roll back, see backend/README.md."
+        exit 1
