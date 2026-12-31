@@ -7,6 +7,7 @@ import { usePageMeta, usePortfolio, useSite } from '../context/contexts';
 import { homeMeta } from '../lib/seo';
 import { byDate, formatDate, openingIndex } from '../lib/projects';
 import { SUGGESTED_QUESTIONS } from '../lib/chat';
+import { LINKEDIN_URL } from '../content/profiles';
 import spriteImage from '../assets/sprite.png';
 import './Home.css';
 
@@ -80,6 +81,12 @@ const Home = () => {
             </p>
           </li>
         </ul>
+        <div className="actions">
+          <a className="btn btn-primary" href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+            Connect on LinkedIn
+          </a>
+          <span>Want to talk about data work? This is the best way to reach me.</span>
+        </div>
       </section>
 
       <section className="ask">

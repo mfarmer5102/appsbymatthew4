@@ -18,6 +18,7 @@ main:focus { outline: none; }
 .site-header nav a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .site-header nav a.active { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .site-controls { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.site-controls a { color: inherit; }
 
 .page-head {
   position: relative;
@@ -91,6 +92,11 @@ main:focus { outline: none; }
   .site-controls { margin: 0; gap: 6px; }
   .page-head-clouds { left: 45%; }
   .footer-soil .wrap { padding-bottom: 60px; }
+}
+/* No room for it beside the menu here. The home page and the footer have it too. */
+@media (max-width: 379px) {
+  .site-controls a { display: none; }
+  .site-header nav a { padding-inline: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .toast { animation-name: toast-still; }

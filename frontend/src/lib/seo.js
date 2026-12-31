@@ -1,5 +1,6 @@
 // What search engines and link previews are told about each page. The same tags are written
 // into the saved copy of a page at deploy time and kept current as visitors move around.
+import { GITHUB_URL, LINKEDIN_URL } from '../content/profiles.js';
 import { imageUrl } from './projects.js';
 
 export const SITE_URL = 'https://www.appsbymatthew.com';
@@ -14,7 +15,7 @@ const PERSON = {
   name: 'Matthew',
   jobTitle: 'Data Engineer',
   url: `${SITE_URL}/`,
-  sameAs: ['https://github.com/mfarmer5102'],
+  sameAs: [LINKEDIN_URL, GITHUB_URL],
   knowsAbout: ['Data engineering', 'Apache Spark', 'MongoDB', 'SQL Server', 'Argo Workflows', 'Artificial intelligence'],
 };
 
