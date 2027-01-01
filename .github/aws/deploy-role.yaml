@@ -1,0 +1,70 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Lets the deploy workflows in mfarmer5102/appsbymatthew4 sign in to AWS with GitHub's own identity instead of a stored access key.
+
+Resources:
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: github-appsbymatthew4-deploy # The workflows use this name
+      Description: Deploys Apps by Matthew from GitHub Actions
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              # One per AWS account, shared by every repo. The stack verdantime3-github-deploy created it
+              Federated: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # Only runs on main, also for jobs that use the production environment
+                token.actions.githubusercontent.com:ref: refs/heads/main
+                token.actions.githubusercontent.com:sub:
+                  - repo:mfarmer5102/appsbymatthew4:environment:production
+                  - repo:mfarmer5102/appsbymatthew4:ref:refs/heads/main
+                  # GitHub switches to these, with the owner's and repo's IDs, if the repo is renamed or opts in
+                  - repo:mfarmer5102@48388789/appsbymatthew4@1065088462:environment:production
+                  - repo:mfarmer5102@48388789/appsbymatthew4@1065088462:ref:refs/heads/main
+      Policies:
+        - PolicyName: deploy-appsbymatthew
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: LogInToEcr
+                Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: "*" # AWS doesn't allow limiting this one
+              - Sid: PushApiImage
+                Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:CompleteLayerUpload
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:GetRepositoryPolicy # Lambda checks that it may read the image
+                  - ecr:InitiateLayerUpload
+                  - ecr:PutImage
+                  - ecr:UploadLayerPart
+                Resource: !Sub arn:${AWS::Partition}:ecr:us-east-1:${AWS::AccountId}:repository/appsbymatthew4-api
+              - Sid: UpdateFunction
+                Effect: Allow
+                Action: lambda:UpdateFunctionCode
+                Resource: !Sub arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:appsByMatthew4_allRoutes
+              - Sid: ListSite
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub arn:${AWS::Partition}:s3:::www.appsbymatthew.com
+              - Sid: UploadSite
+                Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub arn:${AWS::Partition}:s3:::www.appsbymatthew.com/*
+              - Sid: RemoveDeletedProjectPages
+                Effect: Allow
+                Action: s3:DeleteObject
+                Resource: !Sub arn:${AWS::Partition}:s3:::www.appsbymatthew.com/applications/*
+
+Outputs:
+  RoleArn:
+    Value: !GetAtt DeployRole.Arn

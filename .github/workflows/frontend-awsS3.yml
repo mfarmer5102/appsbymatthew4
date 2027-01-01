@@ -20,6 +20,10 @@ env:
   AWS_REGION: us-east-1
   AWS_S3_BUCKET: www.appsbymatthew.com
 
+permissions:
+  contents: read
+  id-token: write # To sign in to AWS
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,12 +31,6 @@ jobs:
       run:
         working-directory: ./frontend
     steps:
-      - name: Set AWS credentials
-        uses: aws-actions/configure-aws-credentials@v1
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ env.AWS_REGION }}
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
       - name: Install dependencies
@@ -41,6 +39,11 @@ jobs:
         run: npm run build
       - name: Save a finished copy of every page
         run: npm run prerender
+      - name: Set AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::581403757525:role/github-appsbymatthew4-deploy # From .github/aws/deploy-role.yaml
+          aws-region: ${{ env.AWS_REGION }}
       - name: Upload to S3
         run: aws s3 sync ./dist/. s3://${{ env.AWS_S3_BUCKET }}
       # CloudFront serves an object named exactly like the address before it falls back to
