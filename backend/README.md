@@ -103,7 +103,8 @@ package.
 ## Deploying
 
 Run any new file in `migrations/` against the database first; nothing applies them for you. Then
-`.github/workflows/backend-awsecr.yml` runs on every push to `main` that touches
-`backend/`: it builds `dockerfiles/DockerfileLambda`, pushes the image to ECR, and points
-the Lambda function `appsByMatthew4_allRoutes` at it. The function's handler is
+`.github/workflows/backend-awslambda.yml` runs on every push to `main` that touches
+`backend/`: it installs the production dependencies, zips them with the source and `certs/`, and
+uploads the zip to the Lambda function `appsByMatthew4_api`. A new top-level file or folder that
+the app needs must be added to the zip step. The function's handler is
 `_aws_lambda.handle_lambda_request`; that file and export must keep their names.
