@@ -34,29 +34,10 @@ Resources:
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              - Sid: LogInToEcr
-                Effect: Allow
-                Action: ecr:GetAuthorizationToken
-                Resource: "*" # AWS doesn't allow limiting this one
-              - Sid: PushApiImage
-                Effect: Allow
-                Action:
-                  - ecr:BatchCheckLayerAvailability
-                  - ecr:BatchGetImage
-                  - ecr:CompleteLayerUpload
-                  - ecr:GetDownloadUrlForLayer
-                  - ecr:GetRepositoryPolicy # Lambda checks that it may read the image
-                  - ecr:InitiateLayerUpload
-                  - ecr:PutImage
-                  - ecr:UploadLayerPart
-                Resource: !Sub arn:${AWS::Partition}:ecr:us-east-1:${AWS::AccountId}:repository/appsbymatthew4-api
               - Sid: UpdateFunction
                 Effect: Allow
                 Action: lambda:UpdateFunctionCode
-                Resource:
-                  - !Sub arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:appsByMatthew4_api
-                  # The image function kept as a fallback. Remove it and the ECR statements above with it
-                  - !Sub arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:appsByMatthew4_allRoutes
+                Resource: !Sub arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:appsByMatthew4_api
               - Sid: ListSite
                 Effect: Allow
                 Action: s3:ListBucket
