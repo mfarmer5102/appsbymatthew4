@@ -108,3 +108,6 @@ Run any new file in `migrations/` against the database first; nothing applies th
 uploads the zip to the Lambda function `appsByMatthew4_api`. A new top-level file or folder that
 the app needs must be added to the zip step. The function's handler is
 `_aws_lambda.handle_lambda_request`; that file and export must keep their names.
+
+The function logs to `/aws/lambda/appsByMatthew4_allRoutes`, the log group of the image function it
+replaced, because that is the only one its role may write to.
