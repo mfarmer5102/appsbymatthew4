@@ -8,6 +8,8 @@ Resources:
     Properties:
       RoleName: github-appsbymatthew4-deploy # The workflows use this name
       Description: Deploys Apps by Matthew from GitHub Actions
+      # Keeps the role out of IAM and account settings. Claude's AWS user may only edit roles that have it
+      PermissionsBoundary: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/claude-boundary
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
