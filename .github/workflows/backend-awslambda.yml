@@ -1,0 +1,55 @@
+# Packages the backend as a zip and deploys it to the Lambda function behind /api.
+name: Backend - AWS Lambda
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+        - 'backend/**'
+        - '.github/workflows/backend-awslambda.yml'
+
+env:
+  AWS_REGION: us-east-1
+  FUNCTION_NAME: appsByMatthew4_api
+
+permissions:
+  contents: read
+  id-token: write # To sign in to AWS
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: ./backend
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24 # The function's runtime
+
+    - name: Install production dependencies
+      run: npm ci --omit=dev
+
+    # certs holds the CA that database connections are checked against.
+    - name: Build the zip
+      run: zip -qr "$RUNNER_TEMP/backend.zip" _aws_lambda.mjs app.js package.json src certs node_modules
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v6
+      with:
+        role-to-assume: arn:aws:iam::581403757525:role/github-appsbymatthew4-deploy # From .github/aws/deploy-role.yaml
+        aws-region: ${{ env.AWS_REGION }}
+
+    # A zip sent this way can be up to 50 MB.
+    - name: Update the function
+      run: |
+        aws lambda update-function-code \
+          --function-name "$FUNCTION_NAME" \
+          --zip-file "fileb://$RUNNER_TEMP/backend.zip" \
+          --query '{FunctionName: FunctionName, CodeSize: CodeSize, LastModified: LastModified}'

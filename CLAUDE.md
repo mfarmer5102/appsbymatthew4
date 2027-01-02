@@ -318,7 +318,9 @@ to anyone, so never put anything there from a private repository without Matthew
   After a content change, run the workflow by hand to refresh the saved pages (visitors see the
   change right away either way). Pages other than home are uploaded with no extension (`applications/40`), because CloudFront serves an exact key before
   falling back to `index.html`. Unknown addresses still answer 200 with `index.html`.
-- **Backend**: Deployed to AWS App Runner at `https://r2ccrdqgnu.us-east-1.awsapprunner.com/api`; also packaged as an AWS Lambda function
+- **Backend**: Deployed as a zip to the AWS Lambda function `appsByMatthew4_api` by
+  `.github/workflows/backend-awslambda.yml`, and served at `https://www.appsbymatthew.com/api`.
+  A new top-level file or folder that the app needs must be added to the workflow's zip step
 - **AWS sign-in**: the deploy workflows use the role `github-appsbymatthew4-deploy` through GitHub OIDC, so
   there is no stored access key. The role only accepts runs on `main` and only allows what the deploys do now.
   When a deploy needs something new in AWS, change `.github/aws/deploy-role.yaml` and update the stack
